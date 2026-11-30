@@ -130,8 +130,12 @@ static uint64_t ts_ns(const struct timespec *ts)
 }
 
 /** The stamps of a received message: [0] kernel, [2] card (0 if none). */
+/* TRUSTED: CMSG_NXTHDR() is glibc's __cmsg_nxthdr(), pointer arithmetic
+ * within the message's control buffer (no allocation, no lock, no system
+ * call); the function-effects analysis cannot see that. */
 static void raw_stamps(struct msghdr *msg, uint64_t *sw, uint64_t *hw)
         ECRT_RT_ATTR;
+ECRT_RT_TRUSTED_BEGIN
 static void raw_stamps(struct msghdr *msg, uint64_t *sw, uint64_t *hw)
 {
     struct cmsghdr *c;
@@ -147,6 +151,7 @@ static void raw_stamps(struct msghdr *msg, uint64_t *sw, uint64_t *hw)
         }
     }
 }
+ECRT_RT_TRUSTED_END
 
 /****************************************************************************/
 
