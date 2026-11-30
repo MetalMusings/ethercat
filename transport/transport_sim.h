@@ -108,6 +108,12 @@ void sim_bus_lose_frames(sim_bus_t *bus, unsigned int frames);
  * once), as a NIC whose interrupts are handled on a busy CPU does. */
 void sim_bus_set_reply_delay(sim_bus_t *bus, unsigned int us);
 
+/** The round trip the simulated card's stamps give (the "wire" time of
+ * EC_CMD_ROUNDTRIP), in us; 0 by default. The bus has the round trip
+ * (transport->rtt) with both times; the "computer" time is the real time
+ * from send to receive (sim_bus_set_reply_delay). */
+void sim_bus_set_wire_time(sim_bus_t *bus, unsigned int us);
+
 /** Bus scans the master has begun so far (see sim_bus_lose_sii). */
 unsigned int sim_bus_scan_count(sim_bus_t *bus);
 

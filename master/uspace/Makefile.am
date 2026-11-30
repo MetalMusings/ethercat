@@ -73,6 +73,7 @@ libethercat_la_SOURCES = \
 	tool_api.c \
 	$(top_srcdir)/lib/shared.c \
 	$(top_srcdir)/transport/transport.c \
+	$(top_srcdir)/transport/rtt.c \
 	$(top_srcdir)/transport/transport_raw.c \
 	$(top_srcdir)/transport/transport_ccat.c \
 	$(top_srcdir)/transport/transport_sim.c \
@@ -161,7 +162,8 @@ noinst_HEADERS = \
 	pal_thread.h \
 	pal_work.h \
 	$(top_srcdir)/transport/irq_pin.h \
-	$(top_srcdir)/transport/transport_sim.h
+	$(top_srcdir)/transport/transport_sim.h \
+	$(top_srcdir)/transport/rtt.h
 
 EXTRA_DIST = libethercat.map
 

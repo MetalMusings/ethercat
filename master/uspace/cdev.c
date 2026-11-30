@@ -44,6 +44,7 @@
 #include "../pdo_entry.h"
 #include "../master_globals.h"
 #include "../ec_ioctl_data.h"
+#include "../../transport/rtt.h"
 
 #include <sys/socket.h>
 #include <sys/stat.h>
@@ -513,6 +514,32 @@ static int dispatch_master_debug(int fd, ec_master_t *master,
 
     ret = ecrt_tool_set_debug(master, (unsigned int)level);
     return send_response(fd, ret, NULL, 0);
+}
+
+/** EC_CMD_ROUNDTRIP — frame round trip: start, stop or read
+ * (transport/rtt.h). The main device's transport only. */
+static int dispatch_roundtrip(int fd, ec_master_t *master,
+        const uint8_t *req, uint32_t req_size)
+{
+    ec_ioctl_rtt_t *io;
+    int ret;
+
+    /* The action is the first field; the tool sends the whole structure
+     * (to get it back filled in) or only the action. */
+    if (req_size != sizeof(uint32_t) && req_size != sizeof(*io))
+        return send_response(fd, -EINVAL, NULL, 0);
+    io = calloc(1, sizeof(*io)); /* 40 kB: not on the listener's stack */
+    if (!io)
+        return send_response(fd, -ENOMEM, NULL, 0);
+    memcpy(&io->action, req, sizeof(uint32_t));
+    if (io->action != EC_RTT_READ)
+        EC_MASTER_DBG(master, 1, "Round trip action %u via IPC.\n",
+                io->action);
+    ret = ec_transport_roundtrip(master->pal.transport, io);
+    ret = ret ? send_response(fd, ret, NULL, 0)
+        : send_response(fd, 0, io, sizeof(*io));
+    free(io);
+    return ret;
 }
 
 /** EC_CMD_MASTER_RESCAN — trigger a bus rescan. */
@@ -1125,6 +1152,9 @@ static int handle_client_request(int fd, uint8_t **payload,
             break;
         case EC_CMD_MASTER_DEBUG:
             dispatch_master_debug(fd, master, *payload, req.data_size);
+            break;
+        case EC_CMD_ROUNDTRIP:
+            dispatch_roundtrip(fd, master, *payload, req.data_size);
             break;
         case EC_CMD_MASTER_RESCAN:
             dispatch_master_rescan(fd, master, *payload, req.data_size);

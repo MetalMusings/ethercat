@@ -605,6 +605,26 @@ void MasterDevice::setDebug(unsigned int debugLevel)
 
 /****************************************************************************/
 
+void MasterDevice::roundtrip(ec_ioctl_rtt_t *io)
+{
+    int ret = backend->request(EC_CMD_ROUNDTRIP, io, sizeof(*io), 0);
+    if (ret < 0) {
+        errno = -ret;
+        stringstream err;
+        if (ret == -EOPNOTSUPP) {
+            err << "This transport cannot measure the frame round trip.";
+        } else if (ret == -ENOTTY || ret == -EINVAL) {
+            err << "This master cannot measure the frame round trip"
+                " (version 1.8 or newer needed).";
+        } else {
+            err << "Failed to measure the round trip: " << strerror(errno);
+        }
+        throw MasterDeviceException(err);
+    }
+}
+
+/****************************************************************************/
+
 void MasterDevice::rescan()
 {
     int ret = backend->request(EC_CMD_MASTER_RESCAN, NULL, 0, 0);

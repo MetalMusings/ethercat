@@ -122,12 +122,14 @@ REV = `if test -s $(top_srcdir)/revision; then \
 	fi`
 
 USPACE_TOOL_SRCS = \
+	uspace/CommandRoundtrip.cpp \
 	uspace/CommandStart.cpp \
 	uspace/CommandStop.cpp \
 	uspace/Daemon.cpp \
 	uspace/Offer.cpp
 
 USPACE_TOOL_HDRS = \
+	uspace/CommandRoundtrip.h \
 	uspace/CommandStart.h \
 	uspace/CommandStop.h \
 	uspace/Daemon.h \

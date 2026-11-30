@@ -130,6 +130,9 @@ struct ec_transport {
     char interface[64];             /**< Interface name (NIC) or, for the
                                       sim transport, the bus-description file path */
     uint8_t tx_buffer[EC_TRANSPORT_MAX_FRAME_SIZE];  /**< TX buffer */
+    struct ec_rtt *rtt;             /**< Frame round trip (transport/rtt.h),
+                                      set by a transport that stamps frames;
+                                      NULL otherwise. */
 };
 
 /****************************************************************************/

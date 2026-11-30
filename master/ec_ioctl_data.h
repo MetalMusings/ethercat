@@ -119,6 +119,8 @@ enum ec_tool_cmd {
     EC_CMD_CONFIG_FLAG          = 0x1e,
     EC_CMD_CONFIG_EOE_IP_PARAM  = 0x1f,
     EC_CMD_EOE_HANDLER          = 0x20,
+    EC_CMD_ROUNDTRIP            = 0x21, /**< Frame round trip (userspace
+                                          master only): ec_ioctl_rtt_t. */
 };
 
 /****************************************************************************/
@@ -802,5 +804,51 @@ typedef struct {
 
 /****************************************************************************/
 
+/****************************************************************************/
+
+/** Frame round trip (EC_CMD_ROUNDTRIP, userspace master only).
+ *
+ * The transport stamps each frame: the master's clock when it is sent and
+ * the kernel's when its answer comes up (the "computer" time, which holds
+ * the time the answer waited for the receive path, e.g. in ksoftirqd), and
+ * the network card's own clock when the frame leaves and when the answer
+ * comes in (the "wire" time: the slaves and the cables only). Each time
+ * goes into a histogram of 1 us bins while a measurement runs. */
+#define EC_RTT_BINS 5000      /**< 0 .. 5 ms. */
+#define EC_RTT_BIN_NS 1000    /**< Width of a bin. */
+
+/** Actions (ec_ioctl_rtt_t.action). */
+#define EC_RTT_READ  0 /**< Read; change nothing. */
+#define EC_RTT_START 1 /**< Clear and start (also while one runs). */
+#define EC_RTT_STOP  2 /**< Stop; the histograms stay for reading. */
+
+/** Flags (ec_ioctl_rtt_t.flags). */
+#define EC_RTT_CAN_COMPUTER 0x1 /**< The transport gives the computer time. */
+#define EC_RTT_CAN_WIRE     0x2 /**< The card gives the wire time. */
+#define EC_RTT_MEASURING    0x4 /**< A measurement runs. */
+
+/** Index of the two histograms. */
+#define EC_RTT_COMPUTER 0
+#define EC_RTT_WIRE 1
+
+typedef struct ec_ioctl_rtt {
+    // input
+    uint32_t action;  /**< EC_RTT_READ/START/STOP. */
+
+    // outputs
+    uint32_t flags;   /**< EC_RTT_* flags. */
+    uint32_t bin_ns;  /**< EC_RTT_BIN_NS. */
+    uint32_t bins;    /**< EC_RTT_BINS. */
+    uint64_t elapsed_ns; /**< Measuring time (start to stop or now). */
+    uint64_t sent;    /**< Frames sent while measuring. */
+    uint64_t count[2];  /**< Frames in each histogram, overflow included. */
+    uint64_t over[2];   /**< Frames beyond the last bin. */
+    uint64_t min_ns[2]; /**< Shortest time (0 when count is 0). */
+    uint64_t max_ns[2]; /**< Longest time. */
+    uint64_t sum_ns[2]; /**< Sum, for the mean. */
+    uint32_t hist[2][EC_RTT_BINS]; /**< Frames per bin. */
+} ec_ioctl_rtt_t;
+
+/****************************************************************************/
 
 #endif

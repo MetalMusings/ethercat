@@ -61,6 +61,7 @@ using namespace std;
 #include "CommandVersion.h"
 #include "CommandXml.h"
 #ifdef EC_USPACE_MASTER
+# include "uspace/CommandRoundtrip.h"
 # include "uspace/CommandStart.h"
 # include "uspace/CommandStop.h"
 # include "uspace/Offer.h"
@@ -322,6 +323,9 @@ int main(int argc, char **argv)
     commandList.push_back(new CommandRegRead());
     commandList.push_back(new CommandRegWrite());
     commandList.push_back(new CommandRescan());
+#ifdef EC_USPACE_MASTER
+    commandList.push_back(new CommandRoundtrip());
+#endif
     commandList.push_back(new CommandSdos());
     commandList.push_back(new CommandSiiRead());
     commandList.push_back(new CommandSiiWrite());

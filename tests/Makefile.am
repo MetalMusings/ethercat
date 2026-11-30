@@ -46,6 +46,8 @@ check_PROGRAMS = \
 	test_sim_coe \
 	test_sim_sdo_timeout \
 	test_sim_frame_stats \
+	test_sim_roundtrip \
+	test_rtt \
 	test_sim_complete_sdo \
 	test_sim_dc \
 	test_sim_dc_sync_failed \
@@ -98,6 +100,8 @@ test_shared_SOURCES = test_shared.c test.h
 test_sim_coe_SOURCES = test_sim_coe.c test.h
 test_sim_sdo_timeout_SOURCES = test_sim_sdo_timeout.c test.h
 test_sim_frame_stats_SOURCES = test_sim_frame_stats.c test.h
+test_sim_roundtrip_SOURCES = test_sim_roundtrip.c test.h
+test_rtt_SOURCES = test_rtt.c test.h
 test_sim_complete_sdo_SOURCES = test_sim_complete_sdo.c test.h
 test_sim_dc_SOURCES = test_sim_dc.c test.h
 test_sim_dc_sync_failed_SOURCES = test_sim_dc_sync_failed.c test.h

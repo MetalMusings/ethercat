@@ -57,6 +57,8 @@
 #include <time.h>
 
 #include "transport_sim.h"
+#include "rtt.h"
+#include "../master/ec_ioctl_data.h"
 
 /****************************************************************************/
 
@@ -136,8 +138,10 @@ struct sim_bus {
         uint8_t data[EC_TRANSPORT_MAX_FRAME_SIZE];
         size_t len;
         uint64_t due_ns; /**< CLOCK_MONOTONIC time it may be received. */
+        uint64_t tx_ns;  /**< CLOCK_REALTIME at send (round trip stamps). */
     } rxq[SIM_RXQ_LEN];
     uint64_t reply_delay_ns; /**< See sim_bus_set_reply_delay(). */
+    uint64_t wire_ns; /**< The card stamps' round trip (sim_bus_set_wire_time). */
     unsigned int rxq_head; /**< Next slot to fill. */
     unsigned int rxq_tail; /**< Next slot to drain. */
 };
@@ -1351,6 +1355,7 @@ static int sim_open(ec_transport_t *transport, const char *interface)
 
     bus->transport_owned = 1;
     transport->priv = bus;
+    transport->rtt = bus->transport.rtt; /* owned by the bus */
     return 0;
 }
 
@@ -1360,6 +1365,7 @@ static void sim_close(ec_transport_t *transport)
 
     if (bus && bus->transport_owned) {
         transport->priv = NULL;
+        transport->rtt = NULL;
         sim_bus_destroy(bus);
     }
 }
@@ -1399,6 +1405,13 @@ static int sim_send(ec_transport_t *transport, size_t size)
         bus->drop_frame = 1;
     }
 
+    if (bus->drop_frame && ec_rtt_on(transport->rtt)) {
+        struct timespec ts;
+
+        clock_gettime(CLOCK_REALTIME, &ts);
+        ec_rtt_sent(transport->rtt, transport->tx_buffer, size,
+                (uint64_t) ts.tv_sec * 1000000000ULL + (uint64_t) ts.tv_nsec);
+    }
     if (sim_bus_process_frame(bus, transport->tx_buffer, size) == 0
             && !bus->drop_frame) {
         unsigned int s;
@@ -1420,6 +1433,20 @@ static int sim_send(ec_transport_t *transport, size_t size)
             bus->rxq_tail = (bus->rxq_tail + 1) % SIM_RXQ_LEN;
         }
         memcpy(bus->rxq[bus->rxq_head].data, transport->tx_buffer, size);
+        bus->rxq[bus->rxq_head].tx_ns = 0;
+        if (ec_rtt_on(transport->rtt)) {
+            /* The card's clock is CLOCK_REALTIME here: it sends at once,
+             * the answer comes in wire_ns later. */
+            struct timespec ts;
+            uint64_t now;
+
+            clock_gettime(CLOCK_REALTIME, &ts);
+            now = (uint64_t) ts.tv_sec * 1000000000ULL
+                + (uint64_t) ts.tv_nsec;
+            bus->rxq[bus->rxq_head].tx_ns = now;
+            ec_rtt_sent(transport->rtt, transport->tx_buffer, size, now);
+            ec_rtt_tx_hw(transport->rtt, transport->tx_buffer, size, now);
+        }
         bus->rxq[bus->rxq_head].len = size;
         bus->rxq[bus->rxq_head].due_ns = sim_now_ns() + bus->reply_delay_ns;
         bus->rxq_head = next;
@@ -1446,6 +1473,15 @@ static int sim_receive(ec_transport_t *transport, uint8_t *buffer,
         len = bus->rxq[bus->rxq_tail].len;
         if (len <= max_size) {
             memcpy(buffer, bus->rxq[bus->rxq_tail].data, len);
+            if (bus->rxq[bus->rxq_tail].tx_ns) {
+                struct timespec ts;
+
+                clock_gettime(CLOCK_REALTIME, &ts);
+                ec_rtt_received(transport->rtt, buffer, len,
+                        (uint64_t) ts.tv_sec * 1000000000ULL
+                        + (uint64_t) ts.tv_nsec,
+                        bus->rxq[bus->rxq_tail].tx_ns + bus->wire_ns);
+            }
         } else {
             len = 0; /* drop oversized frame */
         }
@@ -1619,6 +1655,7 @@ sim_bus_t *sim_bus_create(unsigned int nslaves,
 
     bus->transport.ops = &ec_transport_sim_ops;
     bus->transport.priv = bus;
+    bus->transport.rtt = ec_rtt_create(EC_RTT_CAN_COMPUTER | EC_RTT_CAN_WIRE);
     snprintf(bus->transport.interface, sizeof(bus->transport.interface),
             "sim0");
 
@@ -1628,6 +1665,7 @@ sim_bus_t *sim_bus_create(unsigned int nslaves,
 void sim_bus_destroy(sim_bus_t *bus)
 {
     if (bus) {
+        ec_rtt_destroy(bus->transport.rtt);
         pthread_mutex_destroy(&bus->lock);
         free(bus);
     }
@@ -1690,6 +1728,13 @@ void sim_bus_lose_frames(sim_bus_t *bus, unsigned int frames)
 {
     pthread_mutex_lock(&bus->lock);
     bus->lose_frames = frames;
+    pthread_mutex_unlock(&bus->lock);
+}
+
+void sim_bus_set_wire_time(sim_bus_t *bus, unsigned int us)
+{
+    pthread_mutex_lock(&bus->lock);
+    bus->wire_ns = (uint64_t) us * 1000ULL;
     pthread_mutex_unlock(&bus->lock);
 }
 
