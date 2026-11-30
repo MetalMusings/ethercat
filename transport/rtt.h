@@ -44,11 +44,19 @@ void ec_rtt_destroy(ec_rtt_t *rtt);
 /** Change what the transport can give (e.g. no card stamps after all). */
 void ec_rtt_set_caps(ec_rtt_t *rtt, unsigned int caps);
 
+/** \a hook(on, arg) is called (in the IPC thread) when a measurement
+ * starts (on 1, before the first frame is counted) and stops (on 0): for a
+ * transport whose stamps must be switched on, such as an XDP program's
+ * flag. */
+void ec_rtt_set_hook(ec_rtt_t *rtt, void (*hook)(int on, void *arg),
+        void *arg);
+
 /** True while a measurement runs. */
 int ec_rtt_on(const ec_rtt_t *rtt) ECRT_RT_ATTR;
 
-/** A frame was sent at \a t_ns (CLOCK_REALTIME, the clock of the kernel's
- * receive stamps). */
+/** A frame was sent at \a t_ns, in the clock of the transport's receive
+ * stamps (raw: CLOCK_REALTIME, the kernel's; XDP: CLOCK_MONOTONIC, the
+ * program's bpf_ktime_get_ns()). */
 void ec_rtt_sent(ec_rtt_t *rtt, const uint8_t *frame, size_t len,
         uint64_t t_ns) ECRT_RT_ATTR;
 

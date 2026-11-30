@@ -43,6 +43,8 @@
 
 #include "ecrt.h"
 #include "ectp.h"
+#include "rtt.h"
+#include "ec_ioctl_data.h"
 
 #include "test.h"
 
@@ -154,6 +156,54 @@ static ec_transport_t *open_and_check(const char *name, int peer, int own,
     return t;
 }
 
+/* The round trip (rtt.h): the transport sends a frame, the peer sends it
+ * back 2 ms later; the program stamps the answer while measuring. */
+static void roundtrip_check(ec_transport_t *t, int peer)
+{
+    ec_ioctl_rtt_t *io = calloc(1, sizeof(*io));
+    uint8_t *f, buf[1600];
+    struct pollfd p = { .fd = peer, .events = POLLIN };
+    int echoed = 0, got = 0, i;
+    ssize_t n;
+
+    TEST_CHECK(io != NULL);
+    if (!io) {
+        return;
+    }
+    io->action = EC_RTT_START;
+    TEST_CHECK_EQ(0, ec_transport_roundtrip(t, io));
+    TEST_CHECK_EQ(EC_RTT_CAN_COMPUTER | EC_RTT_MEASURING, io->flags);
+
+    f = ec_transport_get_tx_buffer(t);
+    make_frame(f, 0x88A4, 0x55);
+    f[17] = 0x77;   /* the first datagram's index */
+    TEST_CHECK_EQ(0, ec_transport_send(t, 60));
+    while (!echoed && poll(&p, 1, 1000) > 0) {
+        n = recv(peer, buf, sizeof(buf), MSG_DONTWAIT);
+        if (n >= 18 && buf[12] == 0x88 && buf[13] == 0xA4 && buf[17] == 0x77) {
+            usleep(2000);
+            echoed = send(peer, buf, (size_t) n, 0) == n;
+        }
+    }
+    TEST_CHECK(echoed);
+    for (i = 0; i < 1000 && !got; i++) {
+        got = ec_transport_receive(t, buf, sizeof(buf)) >= 18
+            && buf[17] == 0x77;
+        if (!got) {
+            usleep(1000);
+        }
+    }
+    TEST_CHECK(got);
+    io->action = EC_RTT_STOP;
+    TEST_CHECK_EQ(0, ec_transport_roundtrip(t, io));
+    TEST_CHECK_EQ(1, io->sent);
+    TEST_CHECK_EQ(1, io->count[EC_RTT_COMPUTER]);
+    TEST_CHECK(io->min_ns[EC_RTT_COMPUTER] >= 2000000);
+    TEST_CHECK(io->max_ns[EC_RTT_COMPUTER] < 1000000000);
+    TEST_CHECK_EQ(0, io->count[EC_RTT_WIRE]);
+    free(io);
+}
+
 static void close_transport(ec_transport_t *t)
 {
     if (t) {
@@ -201,6 +251,7 @@ int main(void)
     t = open_and_check("xdp-native", peer, own, 0x20);
     prog_ids(&again, &skb);
     TEST_CHECK_EQ(first, again);
+    roundtrip_check(t, peer);
     close_transport(t);
 
     /* Without a socket the program passes EtherCAT frames to the kernel
@@ -221,6 +272,7 @@ int main(void)
     prog_ids(&drv, &skb);
     TEST_CHECK_EQ(0, drv);
     TEST_CHECK(skb != 0);
+    roundtrip_check(t, peer);
     close_transport(t);
 
     /* A foreign program is replaced. */

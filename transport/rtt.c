@@ -40,6 +40,8 @@ typedef struct {
 struct ec_rtt {
     atomic_int measuring;
     atomic_uint caps;
+    void (*hook)(int on, void *arg);
+    void *hook_arg;
     uint64_t start_ns; /**< CLOCK_MONOTONIC at start. */
     uint64_t stop_ns;  /**< At stop, 0 while measuring. */
     uint64_t sent;
@@ -121,6 +123,15 @@ void ec_rtt_set_caps(ec_rtt_t *rtt, unsigned int caps)
 {
     if (rtt) {
         atomic_store(&rtt->caps, caps);
+    }
+}
+
+void ec_rtt_set_hook(ec_rtt_t *rtt, void (*hook)(int on, void *arg),
+        void *arg)
+{
+    if (rtt) {
+        rtt->hook = hook;
+        rtt->hook_arg = arg;
     }
 }
 
@@ -215,6 +226,9 @@ int ec_rtt_control(ec_rtt_t *rtt, struct ec_ioctl_rtt *io)
             memset(rtt->sum_ns, 0, sizeof(rtt->sum_ns));
             memset(rtt->hist, 0, sizeof(rtt->hist));
             rtt->sent = 0;
+            if (rtt->hook) {
+                rtt->hook(1, rtt->hook_arg);
+            }
             rtt->start_ns = mono_ns();
             rtt->stop_ns = 0;
             atomic_store_explicit(&rtt->measuring, 1, memory_order_release);
@@ -222,6 +236,9 @@ int ec_rtt_control(ec_rtt_t *rtt, struct ec_ioctl_rtt *io)
         case EC_RTT_STOP:
             if (atomic_exchange(&rtt->measuring, 0)) {
                 rtt->stop_ns = mono_ns();
+                if (rtt->hook) {
+                    rtt->hook(0, rtt->hook_arg);
+                }
             }
             break;
         default:

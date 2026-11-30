@@ -351,7 +351,7 @@ first link check made at once, `ec_device_open()`, instead of 1 s later).
   kernel, and with no socket bound EtherCAT frames do too, so a program
   left without a master is harmless and the raw transport works with it.
 - Open: the program in the wanted mode whose name is `EC_XDP_PROG_NAME`
-  and whose one map is an XSKMAP is reused; anything else (libxdp's
+  and whose maps are an XSKMAP and the stamp map is reused; anything else (libxdp's
   program from an older master, another program, ours in the other mode)
   is removed and ours attached (one restart). The socket is created with
   `XSK_LIBBPF_FLAGS__INHIBIT_PROG_LOAD` and put in the map. A bind right
@@ -361,9 +361,50 @@ first link check made at once, `ec_device_open()`, instead of 1 s later).
   map, also when its process was killed. Nothing in close needs a
   privilege.
 - Change the program's name with its code (`ethercat_xdp1` -> `...2`):
-  a master finding an older version replaces it.
+  a master finding an older version replaces it. Version 2 (master 1.8)
+  added the stamp map of the frame round trip (below), so the first start
+  of 1.8 replaces a 1.7 program once (one link restart).
 - `tests/test_xdp_keep.c` checks this on a veth pair in a private network
   namespace (root only; skips otherwise).
+
+## Frame round trip (`ethercat roundtrip`)
+
+The master can measure, per frame, the time from sending it until its
+answer is back, in two parts (`transport/rtt.c`, `EC_CMD_ROUNDTRIP`,
+`ethercat roundtrip [start|stop|show|bins]`, 1 us histograms):
+
+- **computer**: from the master's send until the answer reached the
+  computer's receive path. It holds the bus and the time the answer
+  waited for the receive path (a driver whose reception runs in
+  `ksoftirqd` on PREEMPT_RT, such as `r8169` without a pinned interrupt,
+  shows a long tail here).
+- **wire**: from the card sending the frame until the card received the
+  answer, by the card's own clock: the slaves and the cables only (start
+  of frame to start of answer; EtherCAT forwards on the fly, so the
+  frame's length is not in it).
+
+Nothing on the card or in the kernel is switched when a measurement
+starts or stops, so it can run beside an application:
+
+- **raw**: at open the transport sets the card's time stamping
+  (`SIOCSHWTSTAMP`, all frames; left as it is when already set) and the
+  socket's receive stamps. Switching the card's stamping loses one frame on
+  `igc` (measured, raw and XDP alike), and the kernel's receive stamps are
+  a global static key whose switch patches code on every CPU. While
+  measuring, a sent frame asks for its card stamp with a control message of
+  `sendmsg()`; the stamps come back on the socket's error queue, read when
+  nothing more is received. Without card stamps (Realtek) only the
+  computer time.
+- **XDP**: the program writes `bpf_ktime_get_ns()` per EtherCAT frame, by
+  the first datagram's index, into a one-value array map mapped into the
+  master (`BPF_F_MMAPABLE`), while the map's flag is set; the cyclic path
+  reads it without a system call. Computer time only: AF_XDP gives the
+  card's stamp of a sent frame in zero-copy mode only, and the transport
+  copies.
+
+Frames are paired by the first datagram's index. Tests: `tests/test_rtt.c`,
+`tests/test_sim_roundtrip.c` (the sim transport stamps too,
+`sim_bus_set_wire_time`), `tests/test_xdp_keep.c` (XDP, root).
 
 ## Build System
 

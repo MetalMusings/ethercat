@@ -49,6 +49,10 @@
 #include "pal_alloc.h"
 #include "ectp.h"
 #include "irq_pin.h"
+#include "rtt.h"
+#include "../master/ec_ioctl_data.h"
+#include <sys/mman.h>
+#include <time.h>
 
 /* bpf_prog_get_info_by_fd() and bpf_map_get_info_by_fd() came with libbpf
  * 1.4; before that (Debian 12 has 1.1) bpf_obj_get_info_by_fd() does both. */
@@ -108,6 +112,9 @@ typedef struct {
     int ioctl_sock;                    /**< Socket for ioctl operations (link state, etc.) */
     uint32_t xdp_flags;                /**< XDP mode flags used during open */
     int map_fd;                        /**< The program's XSKMAP (-1: none) */
+    int stamps_fd;                     /**< The program's stamp map (-1: none) */
+    volatile uint64_t *stamps;         /**< It, mapped: [0] the flag, [1 + i]
+                                         the time frame i came (EC_XDP_STAMPS) */
     uint64_t fq_refill_pending[FQ_REFILL_MAX]; /**< Frames awaiting FQ refill */
     uint32_t fq_refill_count;          /**< Number of pending refill frames */
     ec_irq_set_t irqs;                 /**< Cached NIC IRQs (count 0 = not discovered) */
@@ -193,20 +200,35 @@ static void process_completion_queue(ec_transport_xdp_t *xdp, unsigned int max_f
  * build the master. Its name carries a version: change the name with the
  * code, and a master finding an older version replaces it (one restart).
  */
-#define EC_XDP_PROG_NAME "ethercat_xdp1"
+#define EC_XDP_PROG_NAME "ethercat_xdp2"
 #define EC_XDP_MAP_NAME "ethercat_xsks"
+#define EC_XDP_STAMPS_NAME "ethercat_stamp"
 #define EC_XDP_MAP_ENTRIES 64
+/** The stamp map's one value: a flag and a time per first-datagram index. */
+#define EC_XDP_STAMPS (1 + 256)
+#define EC_XDP_STAMPS_SIZE (EC_XDP_STAMPS * sizeof(uint64_t))
 
 #define EC_XDP_INSN(c, d, s, o, i) ((struct bpf_insn) { \
     .code = (c), .dst_reg = (d), .src_reg = (s), .off = (o), .imm = (i) })
 
-/** Load the program with a new XSKMAP; returns the program fd. */
-static int xdp_load_program(int *map_fd_out)
+/** Load the program with a new XSKMAP and stamp map; returns the program
+ * fd.
+ *
+ * The program redirects EtherCAT frames to the socket. While the stamp
+ * map's flag is set (a round trip measurement, rtt.h) it also writes
+ * bpf_ktime_get_ns() for each EtherCAT frame, by its first datagram's
+ * index: the moment the answer reached the computer's receive path (the
+ * driver's NAPI), which the master compares with its send time. The map
+ * is one array value mapped into the master (BPF_F_MMAPABLE), so the
+ * cyclic path reads it without a system call. Version 1 of the program
+ * (ethercat_xdp1) had no stamp map. */
+static int xdp_load_program(int *map_fd_out, int *stamps_fd_out)
 {
     char log[2048] = "";
     LIBBPF_OPTS(bpf_prog_load_opts, opts,
             .log_buf = log, .log_size = sizeof(log), .log_level = 0);
-    int map_fd, prog_fd;
+    LIBBPF_OPTS(bpf_map_create_opts, mopts, .map_flags = BPF_F_MMAPABLE);
+    int map_fd, stamps_fd, prog_fd;
 
     map_fd = bpf_map_create(BPF_MAP_TYPE_XSKMAP, EC_XDP_MAP_NAME,
             sizeof(int), sizeof(int), EC_XDP_MAP_ENTRIES, NULL);
@@ -214,22 +236,47 @@ static int xdp_load_program(int *map_fd_out)
         EC_ERR("XDP: cannot create the socket map: %s\n", strerror(errno));
         return -errno;
     }
+    stamps_fd = bpf_map_create(BPF_MAP_TYPE_ARRAY, EC_XDP_STAMPS_NAME,
+            sizeof(int), EC_XDP_STAMPS_SIZE, 1, &mopts);
+    if (stamps_fd < 0) {
+        int err = -errno;
+        EC_ERR("XDP: cannot create the stamp map: %s\n", strerror(-err));
+        close(map_fd);
+        return err;
+    }
     {
         const struct bpf_insn insns[] = {
-            /* r6 = ctx; r2 = data; r3 = data_end */
+            /* 0: r6 = ctx; r2 = data; r3 = data_end */
             EC_XDP_INSN(BPF_ALU64 | BPF_MOV | BPF_X, 6, 1, 0, 0),
             EC_XDP_INSN(BPF_LDX | BPF_MEM | BPF_W, 2, 1, 0, 0),
             EC_XDP_INSN(BPF_LDX | BPF_MEM | BPF_W, 3, 1, 4, 0),
-            /* shorter than an Ethernet header: pass */
+            /* 3: shorter than an Ethernet header: pass */
             EC_XDP_INSN(BPF_ALU64 | BPF_MOV | BPF_X, 4, 2, 0, 0),
             EC_XDP_INSN(BPF_ALU64 | BPF_ADD | BPF_K, 4, 0, 0, ETH_HLEN),
-            EC_XDP_INSN(BPF_JMP | BPF_JGT | BPF_X, 4, 3, 8, 0),
-            /* ethertype (network order, read as little endian) */
+            EC_XDP_INSN(BPF_JMP | BPF_JGT | BPF_X, 4, 3, 20, 0),   /* 26 */
+            /* 6: ethertype (network order, read as little endian) */
             EC_XDP_INSN(BPF_LDX | BPF_MEM | BPF_H, 5, 2, 12, 0),
-            EC_XDP_INSN(BPF_JMP | BPF_JNE | BPF_K, 5, 0, 6,
+            EC_XDP_INSN(BPF_JMP | BPF_JNE | BPF_K, 5, 0, 18,       /* 26 */
                     ((EC_TRANSPORT_ETHERTYPE & 0xff) << 8)
                     | (EC_TRANSPORT_ETHERTYPE >> 8)),
-            /* return bpf_redirect_map(map, rx_queue_index, XDP_PASS) */
+            /* 8: no first datagram header: no stamp */
+            EC_XDP_INSN(BPF_ALU64 | BPF_MOV | BPF_X, 4, 2, 0, 0),
+            EC_XDP_INSN(BPF_ALU64 | BPF_ADD | BPF_K, 4, 0, 0, 18),
+            EC_XDP_INSN(BPF_JMP | BPF_JGT | BPF_X, 4, 3, 9, 0),    /* 20 */
+            /* 11: r7 = the first datagram's index; r8 = &stamps */
+            EC_XDP_INSN(BPF_LDX | BPF_MEM | BPF_B, 7, 2, 17, 0),
+            EC_XDP_INSN(BPF_LD | BPF_DW | BPF_IMM, 8, BPF_PSEUDO_MAP_VALUE,
+                    0, stamps_fd),
+            EC_XDP_INSN(0, 0, 0, 0, 0),
+            /* 14: flag off: no stamp */
+            EC_XDP_INSN(BPF_LDX | BPF_MEM | BPF_DW, 9, 8, 0, 0),
+            EC_XDP_INSN(BPF_JMP | BPF_JEQ | BPF_K, 9, 0, 4, 0),    /* 20 */
+            /* 16: stamps[1 + index] = bpf_ktime_get_ns() */
+            EC_XDP_INSN(BPF_JMP | BPF_CALL, 0, 0, 0, BPF_FUNC_ktime_get_ns),
+            EC_XDP_INSN(BPF_ALU64 | BPF_LSH | BPF_K, 7, 0, 0, 3),
+            EC_XDP_INSN(BPF_ALU64 | BPF_ADD | BPF_X, 8, 7, 0, 0),
+            EC_XDP_INSN(BPF_STX | BPF_MEM | BPF_DW, 8, 0, 8, 0),
+            /* 20: return bpf_redirect_map(map, rx_queue_index, XDP_PASS) */
             EC_XDP_INSN(BPF_LDX | BPF_MEM | BPF_W, 2, 6, 16, 0),
             EC_XDP_INSN(BPF_LD | BPF_DW | BPF_IMM, 1, BPF_PSEUDO_MAP_FD, 0,
                     map_fd),
@@ -237,7 +284,7 @@ static int xdp_load_program(int *map_fd_out)
             EC_XDP_INSN(BPF_ALU64 | BPF_MOV | BPF_K, 3, 0, 0, XDP_PASS),
             EC_XDP_INSN(BPF_JMP | BPF_CALL, 0, 0, 0, BPF_FUNC_redirect_map),
             EC_XDP_INSN(BPF_JMP | BPF_EXIT, 0, 0, 0, 0),
-            /* pass: */
+            /* 26: pass */
             EC_XDP_INSN(BPF_ALU64 | BPF_MOV | BPF_K, 0, 0, 0, XDP_PASS),
             EC_XDP_INSN(BPF_JMP | BPF_EXIT, 0, 0, 0, 0),
         };
@@ -248,45 +295,66 @@ static int xdp_load_program(int *map_fd_out)
         int err = -errno;
         EC_ERR("XDP: cannot load the program: %s%s%s\n", strerror(-err),
                 log[0] ? "; verifier: " : "", log);
+        close(stamps_fd);
         close(map_fd);
         return err;
     }
     (void)fcntl(map_fd, F_SETFD, FD_CLOEXEC);
+    (void)fcntl(stamps_fd, F_SETFD, FD_CLOEXEC);
     (void)fcntl(prog_fd, F_SETFD, FD_CLOEXEC);
     *map_fd_out = map_fd;
+    *stamps_fd_out = stamps_fd;
     return prog_fd;
 }
 
 /** Whether program \a prog_id is this master's program.
  *
- * \return 1 and its map's fd in \a map_fd_out if it is, 0 if not,
- *         negative on error. */
-static int xdp_is_ours(uint32_t prog_id, int *map_fd_out)
+ * \return 1 and its maps' fds in \a map_fd_out (XSKMAP) and
+ *         \a stamps_fd_out if it is, 0 if not, negative on error. */
+static int xdp_is_ours(uint32_t prog_id, int *map_fd_out,
+        int *stamps_fd_out)
 {
     struct bpf_prog_info info;
-    struct bpf_map_info map_info;
-    uint32_t len = sizeof(info), map_len = sizeof(map_info), map_id = 0;
-    int prog_fd, map_fd, ret = 0;
+    uint32_t len = sizeof(info), map_ids[2] = { 0, 0 };
+    int prog_fd, fds[2] = { -1, -1 }, xsk = -1, stamps = -1, ret = 0;
+    unsigned int i;
 
     prog_fd = bpf_prog_get_fd_by_id(prog_id);
     if (prog_fd < 0)
         return -errno;
     memset(&info, 0, sizeof(info));
-    info.nr_map_ids = 1;
-    info.map_ids = (uint64_t)(unsigned long)&map_id;
+    info.nr_map_ids = 2;
+    info.map_ids = (uint64_t)(unsigned long)map_ids;
     if (EC_BPF_INFO_BY_FD(prog_fd, &info, &len) == 0
             && strcmp(info.name, EC_XDP_PROG_NAME) == 0
-            && info.nr_map_ids == 1) {
-        map_fd = bpf_map_get_fd_by_id(map_id);
-        memset(&map_info, 0, sizeof(map_info));
-        if (map_fd >= 0 && EC_BPF_INFO_BY_FD(map_fd, &map_info,
-                    &map_len) == 0
-                && map_info.type == BPF_MAP_TYPE_XSKMAP) {
-            (void)fcntl(map_fd, F_SETFD, FD_CLOEXEC);
-            *map_fd_out = map_fd;
+            && info.nr_map_ids == 2) {
+        for (i = 0; i < 2; i++) {
+            struct bpf_map_info map_info;
+            uint32_t map_len = sizeof(map_info);
+
+            fds[i] = bpf_map_get_fd_by_id(map_ids[i]);
+            memset(&map_info, 0, sizeof(map_info));
+            if (fds[i] < 0 || EC_BPF_INFO_BY_FD(fds[i], &map_info,
+                        &map_len) != 0)
+                continue;
+            if (map_info.type == BPF_MAP_TYPE_XSKMAP)
+                xsk = (int) i;
+            else if (map_info.type == BPF_MAP_TYPE_ARRAY
+                    && map_info.value_size == EC_XDP_STAMPS_SIZE
+                    && (map_info.map_flags & BPF_F_MMAPABLE))
+                stamps = (int) i;
+        }
+        if (xsk >= 0 && stamps >= 0) {
+            (void)fcntl(fds[xsk], F_SETFD, FD_CLOEXEC);
+            (void)fcntl(fds[stamps], F_SETFD, FD_CLOEXEC);
+            *map_fd_out = fds[xsk];
+            *stamps_fd_out = fds[stamps];
+            fds[xsk] = fds[stamps] = -1;
             ret = 1;
-        } else if (map_fd >= 0) {
-            close(map_fd);
+        }
+        for (i = 0; i < 2; i++) {
+            if (fds[i] >= 0)
+                close(fds[i]);
         }
     }
     close(prog_fd);
@@ -330,7 +398,7 @@ static int xdp_prepare_program(ec_transport_xdp_t *xdp,
 {
     LIBBPF_OPTS(bpf_xdp_query_opts, opts);
     uint32_t want_id, other_id;
-    int prog_fd, map_fd = -1, ret;
+    int prog_fd, map_fd = -1, stamps_fd = -1, ret;
 
     ret = bpf_xdp_query(xdp->if_index, 0, &opts);
     if (ret < 0) {
@@ -345,10 +413,12 @@ static int xdp_prepare_program(ec_transport_xdp_t *xdp,
         other_id = opts.drv_prog_id | opts.hw_prog_id;
     }
 
-    if (want_id && !other_id && xdp_is_ours(want_id, &map_fd) == 1) {
+    if (want_id && !other_id
+            && xdp_is_ours(want_id, &map_fd, &stamps_fd) == 1) {
         EC_INFO("XDP: using the program already on %s (no link"
                 " restart)\n", interface);
         xdp->map_fd = map_fd;
+        xdp->stamps_fd = stamps_fd;
         return 0;
     }
 
@@ -358,7 +428,7 @@ static int xdp_prepare_program(ec_transport_xdp_t *xdp,
         xdp_detach_all(xdp->if_index, interface, &opts);
     }
 
-    prog_fd = xdp_load_program(&map_fd);
+    prog_fd = xdp_load_program(&map_fd, &stamps_fd);
     if (prog_fd < 0)
         return prog_fd;
     ret = bpf_xdp_attach(xdp->if_index, prog_fd, xdp->xdp_flags, NULL);
@@ -366,6 +436,7 @@ static int xdp_prepare_program(ec_transport_xdp_t *xdp,
     if (ret < 0) {
         EC_ERR("XDP: cannot attach the program to %s: %s\n", interface,
                 strerror(-ret));
+        close(stamps_fd);
         close(map_fd);
         return ret;
     }
@@ -373,7 +444,51 @@ static int xdp_prepare_program(ec_transport_xdp_t *xdp,
             " master (sudo ip link set dev %s xdp off removes it)\n",
             interface, interface);
     xdp->map_fd = map_fd;
+    xdp->stamps_fd = stamps_fd;
     return 0;
+}
+
+/****************************************************************************/
+
+/** The round trip's start and stop (rtt.h): the program's flag. */
+static void xdp_rtt_hook(int on, void *arg)
+{
+    ec_transport_xdp_t *xdp = arg;
+
+    if (xdp->stamps) {
+        __atomic_store_n(&xdp->stamps[0], (uint64_t) on, __ATOMIC_RELEASE);
+    }
+}
+
+/** Map the program's stamps and make the round trip (computer time only:
+ * the card's own stamps of sent frames come in AF_XDP's zero-copy mode
+ * only, this transport copies). Best effort. */
+static void xdp_rtt_open(ec_transport_t *transport, ec_transport_xdp_t *xdp,
+        const char *interface)
+{
+    void *p;
+
+    if (xdp->stamps_fd < 0) {
+        return;
+    }
+    p = mmap(NULL, EC_XDP_STAMPS_SIZE, PROT_READ | PROT_WRITE, MAP_SHARED,
+            xdp->stamps_fd, 0);
+    if (p == MAP_FAILED) {
+        EC_WARN("XDP: no frame round trip on %s: %s\n", interface,
+                strerror(errno));
+        return;
+    }
+    xdp->stamps = p;
+    /* A previous master may have left the flag set. */
+    __atomic_store_n(&xdp->stamps[0], 0, __ATOMIC_RELEASE);
+    transport->rtt = ec_rtt_create(EC_RTT_CAN_COMPUTER);
+    if (!transport->rtt) {
+        munmap(p, EC_XDP_STAMPS_SIZE);
+        xdp->stamps = NULL;
+        return;
+    }
+    ec_rtt_set_hook(transport->rtt, xdp_rtt_hook, xdp);
+    EC_INFO("XDP: frame round trip on %s: computer time\n", interface);
 }
 
 /****************************************************************************/
@@ -469,6 +584,7 @@ static int xdp_open(ec_transport_t *transport, const char *interface,
 
     xdp->ioctl_sock = -1;
     xdp->map_fd = -1;
+    xdp->stamps_fd = -1;
     xdp->xdp_flags = xdp_flags;
     transport->priv = xdp;
 
@@ -599,6 +715,8 @@ static int xdp_open(ec_transport_t *transport, const char *interface,
     /* Discover NIC IRQs for affinity pinning (best-effort, non-fatal) */
     ec_irq_discover(interface, &xdp->irqs);
 
+    xdp_rtt_open(transport, xdp, interface);
+
     return 0;
 
 err_free_socket:
@@ -610,6 +728,9 @@ err_free_buffer:
 err_free:
     if (xdp->map_fd >= 0) {
         close(xdp->map_fd);
+    }
+    if (xdp->stamps_fd >= 0) {
+        close(xdp->stamps_fd);
     }
     if (xdp->ioctl_sock >= 0) {
         close(xdp->ioctl_sock);
@@ -648,6 +769,10 @@ static void xdp_close(ec_transport_t *transport)
 {
     ec_transport_xdp_t *xdp = transport->priv;
 
+    if (transport->rtt) {
+        ec_rtt_destroy(transport->rtt);
+        transport->rtt = NULL;
+    }
     if (xdp) {
         /* Closing the socket takes it out of the program's map. The
          * program stays on the interface for the next master: removing
@@ -660,6 +785,13 @@ static void xdp_close(ec_transport_t *transport)
         }
         if (xdp->map_fd >= 0) {
             close(xdp->map_fd);
+        }
+        if (xdp->stamps) {
+            __atomic_store_n(&xdp->stamps[0], 0, __ATOMIC_RELEASE);
+            munmap((void *) xdp->stamps, EC_XDP_STAMPS_SIZE);
+        }
+        if (xdp->stamps_fd >= 0) {
+            close(xdp->stamps_fd);
         }
 
         if (xdp->umem) {
@@ -765,6 +897,17 @@ static int xdp_send(ec_transport_t *transport, size_t size)
     xsk_ring_prod__tx_desc(&xdp->tx, idx)->addr = addr;
     xsk_ring_prod__tx_desc(&xdp->tx, idx)->len = size;
     xsk_ring_prod__submit(&xdp->tx, 1);
+
+    /* Measuring the round trip: the send time, in the program's clock
+     * (clock_gettime() is a vDSO call). */
+    if (ec_rtt_on(transport->rtt)) {
+        struct timespec now;
+
+        clock_gettime(CLOCK_MONOTONIC, &now);
+        ec_rtt_sent(transport->rtt, transport->tx_buffer, size,
+                (uint64_t) now.tv_sec * 1000000000ULL
+                + (uint64_t) now.tv_nsec);
+    }
 
     /* Trigger send - critical for immediate transmission in EtherCAT */
     ret = sendto(xsk_socket__fd(xdp->xsk), NULL, 0, MSG_DONTWAIT, NULL, 0);
@@ -914,6 +1057,15 @@ static int xdp_receive(ec_transport_t *transport, uint8_t *buffer, size_t max_si
 
         /* Copy data from UMEM */
         memcpy(buffer, frame, len);
+
+        /* Measuring: when the program saw this answer. A stamp of an
+         * earlier frame with the same index is older than this frame's
+         * send and is not counted (rtt.c). */
+        if (len >= 18 && xdp->stamps && ec_rtt_on(transport->rtt)) {
+            ec_rtt_received(transport->rtt, buffer, len,
+                    __atomic_load_n(&xdp->stamps[1 + buffer[17]],
+                        __ATOMIC_ACQUIRE), 0);
+        }
 
         /* Release RX descriptor and refill */
         xsk_ring_cons__release(&xdp->rx, 1);
