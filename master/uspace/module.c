@@ -109,7 +109,7 @@ static void pin_transport_irqs(ec_master_t *master, int cpu)
     int ret;
 
     if (cpu < 0) {
-        EC_MASTER_INFO(master, "Transport IRQs not pinned (no CPU given).\n");
+        EC_MASTER_INFO(master, "Transport IRQs left on their CPUs (no CPU asked for them).\n");
         return;
     }
 
