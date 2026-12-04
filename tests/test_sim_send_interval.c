@@ -178,6 +178,8 @@ static unsigned long run(size_t interval_us)
 
     TEST_CHECK_EQ(0, ecrt_master_set_send_interval(master, interval_us));
     TEST_CHECK_EQ(0, ecrt_master_activate(master));
+    /* Applied at activation, while no thread of the master runs. */
+    TEST_CHECK_EQ(-EBUSY, ecrt_master_set_send_interval(master, interval_us));
 
     for (cycles = 0; cycles < MAX_CYCLES; cycles++) {
         cycle(bus, master, domain);

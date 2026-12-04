@@ -1382,6 +1382,7 @@ EC_PUBLIC_API int ecrt_master_deactivate(
  *
  * \retval 0 on success.
  * \retval -EINVAL \a send_interval is zero or over one second.
+ * \retval -EBUSY the master is already active.
  * \retval <0 Error code.
  */
 EC_PUBLIC_API int ecrt_master_set_send_interval(

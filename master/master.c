@@ -209,6 +209,7 @@ int ec_master_init(ec_master_t *master, /**< EtherCAT master */
 
     // send interval in IDLE phase
     ec_master_set_send_interval(master, EC_IDLE_SEND_INTERVAL);
+    master->app_send_interval = 0;
 
     master->fsm_slave = NULL;
     INIT_LIST_HEAD(&master->fsm_exec_list);
@@ -2324,6 +2325,13 @@ int ecrt_master_activate(ec_master_t *master)
 
     EC_MASTER_DBG(master, 1, "FSM datagram is %p.\n", &master->fsm_datagram);
 
+    /* No thread of the master runs now (see ecrt_master_set_send_interval). */
+    if (master->app_send_interval) {
+        ec_master_set_send_interval(master, master->app_send_interval);
+        EC_MASTER_DBG(master, 1, "Send interval %u us, max data size %zu.\n",
+                master->send_interval, master->max_queue_size);
+    }
+
     master->injection_seq_fsm = 0;
     master->injection_seq_rt = 0;
 
@@ -2773,19 +2781,17 @@ int ecrt_master_set_send_interval(ec_master_t *master,
      * the frames came back after the next cycle had started, and the
      * process data was lost in those cycles (working counter zero).
      *
-     * Before activation the idle thread still runs at its own pace; it sets
-     * the idle interval when it starts again after ecrt_master_deactivate().
-     */
+     * Kept here and applied by ecrt_master_activate() once the idle thread
+     * has stopped and before the operation thread starts: the idle thread
+     * reads send_interval and max_queue_size without a lock.  It sets the
+     * idle interval again when it starts after ecrt_master_deactivate(). */
     if (!send_interval_us || send_interval_us > 1000000) {
         return -EINVAL;
     }
-
-    ec_sem_down(&master->master_sem);
-    ec_master_set_send_interval(master, (unsigned int) send_interval_us);
-    ec_sem_up(&master->master_sem);
-
-    EC_MASTER_DBG(master, 1, "Send interval %zu us, max data size %zu.\n",
-            send_interval_us, master->max_queue_size);
+    if (master->active) {
+        return -EBUSY;
+    }
+    master->app_send_interval = (unsigned int) send_interval_us;
     return 0;
 }
 

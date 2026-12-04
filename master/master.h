@@ -283,6 +283,10 @@ struct ec_master {
     unsigned int send_interval; /**< Interval between two calls to
                                   ecrt_master_send(). */
     size_t max_queue_size; /**< Maximum size of datagram queue */
+    unsigned int app_send_interval; /**< The application's send interval
+                                      (ecrt_master_set_send_interval()), in
+                                      us, 0 if not given; applied at
+                                      activation. */
 
     ec_slave_t *fsm_slave; /**< Slave that is queried next for FSM exec. */
     struct list_head fsm_exec_list; /**< Slave FSM execution list. */
