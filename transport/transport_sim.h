@@ -92,6 +92,10 @@ uint8_t *sim_bus_slave_regs(sim_bus_t *bus, unsigned int pos);
 /** Number of frames processed by the bus so far. */
 unsigned long sim_bus_frame_count(sim_bus_t *bus);
 
+/** Bytes of all frames sent to the bus so far (each frame as sent, with
+ * its Ethernet and EtherCAT headers). */
+unsigned long sim_bus_tx_bytes(sim_bus_t *bus);
+
 /** Lose every frame that accesses slave \a pos's SII (registers 0x0500 to
  * 0x050F) during the first \a scans bus scans -- a scan begins with the
  * broadcast write of the station addresses.  The slave still sees the

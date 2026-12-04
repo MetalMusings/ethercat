@@ -287,8 +287,16 @@ void ec_master_idle_thread_schedule(ec_master_t *master, int sent_bytes) {
 }
 
 void ec_master_operation_thread_schedule(ec_master_t *master) {
-    // the op thread should not work faster than the sending RT thread
-    ec_master_nanosleep(master->send_interval * 1000);
+    /* The op thread should not work faster than the sending RT thread.  Nor
+     * faster than before an application could set its send interval
+     * (ecrt_master_set_send_interval()): that only limits how much the FSMs
+     * may put into one cycle, not how often they run. */
+    unsigned int us = master->send_interval;
+
+    if (us < EC_IDLE_SEND_INTERVAL) {
+        us = EC_IDLE_SEND_INTERVAL;
+    }
+    ec_master_nanosleep(us * 1000UL);
 }
 
 /* TRUSTED: clock_gettime(CLOCK_MONOTONIC) is a nonblocking vDSO call;

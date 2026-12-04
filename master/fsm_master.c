@@ -307,9 +307,12 @@ int ec_fsm_master_queue_datagram(
             if (slot->datagram.state != EC_DATAGRAM_INIT) {
                 continue;
             }
+            /* Doesn't fit -- skip, will retry next cycle.  The first one
+             * of a cycle goes anyway: with a short send interval
+             * (ecrt_master_set_send_interval()) a slave's mailbox can be
+             * more than max_queue_size, and it would never be sent. */
             if (queue_size + slot->datagram.data_size
-                    > master->max_queue_size) {
-                // doesn't fit — skip, will retry next cycle
+                    > master->max_queue_size && queued_any) {
                 continue;
             }
             ec_master_queue_datagram(master, &slot->datagram);

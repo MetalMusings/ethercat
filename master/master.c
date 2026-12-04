@@ -790,6 +790,28 @@ void ec_master_leave_operation_phase(
 
 /****************************************************************************/
 
+/** Hands a datagram a slave FSM has filled to the RT side
+ * (ec_master_inject_external_datagrams()).
+ *
+ * The time it was handed over is where the injection timeout counts from
+ * when the datagram does not fit into a cycle at once.  It was not set:
+ * a ring slot never sent before still had time_sent zero, so a datagram
+ * that had to wait one cycle counted as waiting since the epoch and was
+ * dropped (datagram error) -- unseen while the send interval was always
+ * 4 ms and nothing had to wait.
+ */
+static void ec_master_publish_external_datagram(
+        ec_master_t *master, /**< EtherCAT master */
+        ec_datagram_t *datagram /**< Datagram the FSM consumed */
+        )
+{
+    datagram->time_sent = ec_current_time();
+    master->ext_ring_idx_fsm =
+        (master->ext_ring_idx_fsm + 1) % EC_EXT_RING_SIZE;
+}
+
+/****************************************************************************/
+
 /** Injects external datagrams that fit into the datagram queue.
  */
 void ec_master_inject_external_datagrams(
@@ -798,6 +820,7 @@ void ec_master_inject_external_datagrams(
 {
     ec_datagram_t *datagram;
     size_t queue_size = 0, new_queue_size = 0;
+    int injected = 0;
 #if DEBUG_INJECT
     unsigned int datagram_count = 0;
 #endif
@@ -829,7 +852,12 @@ void ec_master_inject_external_datagrams(
         }
 
         new_queue_size = queue_size + datagram->data_size;
-        if (new_queue_size <= master->max_queue_size) {
+        /* One datagram per cycle goes even when it is larger than the
+         * cycle leaves room for: with a short send interval
+         * (ecrt_master_set_send_interval()) a slave's whole mailbox can be
+         * more than max_queue_size, and it would never be sent. */
+        if (new_queue_size <= master->max_queue_size
+                || (!injected && datagram->data_size <= EC_MAX_DATA_SIZE)) {
 #if DEBUG_INJECT
             EC_MASTER_DBG(master, 1, "Injecting datagram %s"
                     " size=%zu, queue_size=%zu\n", datagram->name,
@@ -839,8 +867,9 @@ void ec_master_inject_external_datagrams(
             datagram->time_sent = 0;
             ec_master_queue_datagram(master, datagram);
             queue_size = new_queue_size;
+            injected = 1;
         }
-        else if (datagram->data_size > master->max_queue_size) {
+        else if (datagram->data_size > EC_MAX_DATA_SIZE) {
             datagram->state = EC_DATAGRAM_ERROR;
             EC_MASTER_ERR(master, "External datagram %s is too large,"
                     " size=%zu, max_queue_size=%zu\n",
@@ -1438,8 +1467,7 @@ void ec_master_exec_slave_fsms(
             EC_MASTER_DBG(master, 1, "FSM consumed datagram %s\n",
                     datagram->name);
 #endif
-            master->ext_ring_idx_fsm =
-                (master->ext_ring_idx_fsm + 1) % EC_EXT_RING_SIZE;
+            ec_master_publish_external_datagram(master, datagram);
         }
         else {
             // FSM finished
@@ -1459,8 +1487,7 @@ void ec_master_exec_slave_fsms(
             datagram = ec_master_get_external_datagram(master);
 
             if (ec_fsm_slave_exec(&master->fsm_slave->fsm, datagram)) {
-                master->ext_ring_idx_fsm =
-                    (master->ext_ring_idx_fsm + 1) % EC_EXT_RING_SIZE;
+                ec_master_publish_external_datagram(master, datagram);
                 list_add_tail(&master->fsm_slave->fsm.list,
                         &master->fsm_exec_list);
                 master->fsm_exec_count++;
@@ -2730,6 +2757,36 @@ ec_slave_config_t *ecrt_master_slave_config(ec_master_t *master,
     ec_slave_config_t *sc = ecrt_master_slave_config_err(master, alias,
             position, vendor_id, product_code);
     return IS_ERR(sc) ? NULL : sc;
+}
+
+/****************************************************************************/
+
+int ecrt_master_set_send_interval(ec_master_t *master,
+        size_t send_interval_us)
+{
+    /* The application's cycle.  The master adds its own datagrams (mailbox
+     * transfers of SDO requests and of the object dictionaries it reads by
+     * itself, the master FSM's) to each cycle's frames only up to what this
+     * interval leaves room for on the wire (max_queue_size).  Not told, it
+     * keeps the idle phase's EC_IDLE_SEND_INTERVAL: at a servo period of
+     * 125 us it then put several mailbox reads of 512 bytes into one cycle,
+     * the frames came back after the next cycle had started, and the
+     * process data was lost in those cycles (working counter zero).
+     *
+     * Before activation the idle thread still runs at its own pace; it sets
+     * the idle interval when it starts again after ecrt_master_deactivate().
+     */
+    if (!send_interval_us || send_interval_us > 1000000) {
+        return -EINVAL;
+    }
+
+    ec_sem_down(&master->master_sem);
+    ec_master_set_send_interval(master, (unsigned int) send_interval_us);
+    ec_sem_up(&master->master_sem);
+
+    EC_MASTER_DBG(master, 1, "Send interval %zu us, max data size %zu.\n",
+            send_interval_us, master->max_queue_size);
+    return 0;
 }
 
 /****************************************************************************/

@@ -1370,9 +1370,18 @@ EC_PUBLIC_API int ecrt_master_deactivate(
  * --enable-hrtimers, this is used to calculate the scheduling of the master
  * thread.
  *
+ * Userspace master: call it just before ecrt_master_activate().  It sets
+ * how much wire time of each cycle the master's own datagrams (mailbox
+ * transfers) may take; without it the master assumes a cycle of 4 ms, and
+ * at short cycles the frames come back too late.  Give the time the frames
+ * have from being sent until they must be back: at most the cycle time, less
+ * when the application sends partway into its cycle (ecat gives half the
+ * servo period).  The operation thread keeps its own pace.
+ *
  * \apiusage{master_idle,blocking}
  *
  * \retval 0 on success.
+ * \retval -EINVAL \a send_interval is zero or over one second.
  * \retval <0 Error code.
  */
 EC_PUBLIC_API int ecrt_master_set_send_interval(

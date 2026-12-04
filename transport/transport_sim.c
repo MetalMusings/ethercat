@@ -124,6 +124,8 @@ struct sim_bus {
     int link_up;
     unsigned long link_polls; /**< get_link calls (see sim_bus_link_polls). */
     unsigned long frame_count;
+    unsigned long tx_bytes; /**< Bytes of every frame sent (see
+                               sim_bus_tx_bytes). */
     unsigned long al_status_brds; /**< BRDs of the AL status register
                                     (see sim_bus_al_status_brd_count). */
     int irq_cpu;              /**< Last set_cpu_affinity CPU, -1 if never. */
@@ -1399,6 +1401,7 @@ static int sim_send(ec_transport_t *transport, size_t size)
     }
 
     bus->frame_count++;
+    bus->tx_bytes += size;
     bus->drop_frame = 0;
     if (bus->lose_frames) {
         bus->lose_frames--;
@@ -1711,6 +1714,16 @@ unsigned long sim_bus_frame_count(sim_bus_t *bus)
 
     pthread_mutex_lock(&bus->lock);
     n = bus->frame_count;
+    pthread_mutex_unlock(&bus->lock);
+    return n;
+}
+
+unsigned long sim_bus_tx_bytes(sim_bus_t *bus)
+{
+    unsigned long n;
+
+    pthread_mutex_lock(&bus->lock);
+    n = bus->tx_bytes;
     pthread_mutex_unlock(&bus->lock);
     return n;
 }
