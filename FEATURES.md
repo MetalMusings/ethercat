@@ -56,6 +56,11 @@ vim: spelllang=en spell
     IRQ threads at a chosen priority above the cyclic thread
     (`ecrt_lib_set_irq_thread_priority()`, `ec_master --irq-prio`). Both
     are put back as they were when the master stops.
+- DC reference clock: `ecrt_master_select_reference_clock()` counts at
+  once, not only after the next bus scan. A reference clock the
+  application has not configured is not requested to OP. Upstream did
+  request it, and an unused drive then refused SAFEOP and stayed in
+  PREOP + ERROR. The clock runs in PREOP.
 - Parallel Slave Configuration (PSC): slaves are configured
   concurrently, reducing bus startup time.
 - `ethercat` command-line tool connects over a Unix domain socket

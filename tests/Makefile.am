@@ -53,6 +53,7 @@ check_PROGRAMS = \
 	test_sim_dc_sync_failed \
 	test_sim_dc_ref_clock \
 	test_sim_dc_ref_select \
+	test_sim_dc_ref_unused \
 	test_sim_dict_bg \
 	test_sim_send_interval \
 	test_sim_domain \
@@ -108,6 +109,7 @@ test_sim_dc_SOURCES = test_sim_dc.c test.h
 test_sim_dc_sync_failed_SOURCES = test_sim_dc_sync_failed.c test.h
 test_sim_dc_ref_clock_SOURCES = test_sim_dc_ref_clock.c test.h
 test_sim_dc_ref_select_SOURCES = test_sim_dc_ref_select.c test.h
+test_sim_dc_ref_unused_SOURCES = test_sim_dc_ref_unused.c test.h
 test_sim_dict_bg_SOURCES = test_sim_dict_bg.c test.h
 test_sim_send_interval_SOURCES = test_sim_send_interval.c test.h
 test_sim_domain_SOURCES = test_sim_domain.c test.h

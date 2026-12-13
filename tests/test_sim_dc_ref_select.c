@@ -5,8 +5,9 @@
  *  ETG.1020 (21.1): "The first device that should be synchronized is used
  *  as the reference clock". The master's own choice is the first
  *  DC-capable slave on the bus, also one the application does not
- *  configure; and the reference clock is always requested to OP, which an
- *  unconfigured drive refuses. So the application selects the clock with
+ *  configure (it is no longer requested to OP, see test_sim_dc_ref_unused,
+ *  but it is the wrong clock for ETG.1020). So the application selects the
+ *  clock with
  *  ecrt_master_select_reference_clock(). It does so after creating its
  *  slave configurations, which is after the bus scan, where the master
  *  finds the reference clock: the selection must count at once, not only

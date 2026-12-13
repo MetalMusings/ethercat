@@ -2222,10 +2222,15 @@ void ec_master_request_op(
         }
     }
 
-    // always set DC reference clock to OP
-    if (master->dc_ref_clock) {
-        ec_slave_request_state(master->dc_ref_clock, EC_SLAVE_STATE_OP);
-    }
+    /* Upstream (ceec75bf) also requested OP for the DC reference clock
+     * when the application had not configured it. Such a slave has no
+     * process data set up, so a drive refuses SAFEOP (AL 0x001E) and is
+     * left in PREOP + ERROR. That happens whenever the application uses no
+     * DC and the master's own choice (the first DC-capable slave) is a
+     * slave it does not use. The clock keeps running in PREOP: the ESC's
+     * DC unit does not depend on the AL state. So an unconfigured
+     * reference clock is left where it is. A configured one got its OP
+     * request in the loop above. */
 }
 
 /*****************************************************************************
