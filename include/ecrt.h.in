@@ -63,6 +63,11 @@
  *   (userspace master only): the frames sent and received, transmit errors,
  *   datagram timeouts, corrupted and unmatched frames since the start, for
  *   an application that records them over a long run.
+ * - Added ecrt_lib_set_irq_thread_priority() and the
+ *   EC_HAVE_IRQ_THREAD_PRIORITY definition (userspace master only): with
+ *   irq_cpu, the NIC's interrupt threads get that SCHED_FIFO priority.
+ *   The IRQs' CPUs and their threads' priorities are put back as they were
+ *   when the master's transport closes.
  * - ECRT_VER_MAJOR/ECRT_VER_MINOR deliberately stay at 1.6: the
  *   interface inherited from upstream is unchanged and the additions
  *   above are additive, so applications built against upstream 1.6
@@ -312,6 +317,11 @@
 /** Defined, if ecrt_master_frame_stats() exists (userspace master only).
  */
 #define EC_HAVE_FRAME_STATS
+
+/** Defined, if ecrt_lib_set_irq_thread_priority() exists (userspace master
+ * only).
+ */
+#define EC_HAVE_IRQ_THREAD_PRIORITY
 #endif
 
 /****************************************************************************/
@@ -827,6 +837,23 @@ EC_PUBLIC_API int ecrt_lib_init(ec_log_cb_t log_cb, const char *socket_path);
  *                  SCHED_OTHER.
  *  \return 0 on success, -EINVAL on an unsupported policy. */
 EC_PUBLIC_API int ecrt_lib_set_thread_scheduling(int policy, int priority);
+
+/** Give the NIC's interrupt threads a SCHED_FIFO priority when the master
+ *  pins its IRQs (irq_cpu of ecrt_startup_master()).
+ *
+ *  On PREEMPT_RT every interrupt runs in a kernel thread irq/<n>-<name> at
+ *  SCHED_FIFO 50. With the IRQs on the cyclic thread's CPU and the cyclic
+ *  thread above 50, a frame that comes back while the cyclic thread runs
+ *  waits until it is done; give the threads a priority above it. Call it
+ *  before ecrt_startup_master(). Nothing happens without irq_cpu, or on a
+ *  kernel whose interrupts have no threads. The threads go back to the
+ *  priority they had when the transport closes (ecrt_release_master()).
+ *  Setting a kernel thread's scheduling needs CAP_SYS_NICE (root).
+ *
+ *  \param priority SCHED_FIFO priority 1..99, or 0 to leave the threads
+ *                  (the default).
+ *  \return 0 on success, -EINVAL on a priority out of range. */
+EC_PUBLIC_API int ecrt_lib_set_irq_thread_priority(int priority);
 
 /** Start a userspace master.
  *  The caller creates transports with ec_transport_create() or

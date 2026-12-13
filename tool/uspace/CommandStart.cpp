@@ -71,7 +71,8 @@ string CommandStart::helpString(const string &binaryBaseName) const
         << endl
         << "Without arguments, the settings come from" << endl
         << "  " EC_USPACE_MASTER_CONF << endl
-        << "(INTERFACE, TRANSPORT, CPU, IRQ_CPU, GROUP). Arguments after"
+        << "(INTERFACE, TRANSPORT, CPU, IRQ_CPU, IRQ_PRIO, GROUP). Arguments"
+        << " after"
         << endl
         << "'--' are given to ec_master instead; see 'ec_master --help'."
         << endl
@@ -149,6 +150,10 @@ void CommandStart::execute(const StringVector &cmdArgs)
         if (!s.irqCpu.empty()) {
             args.push_back("-q");
             args.push_back(s.irqCpu);
+        }
+        if (!s.irqPrio.empty()) {
+            args.push_back("-p");
+            args.push_back(s.irqPrio);
         }
     }
     interfaces = interfacesIn(args);

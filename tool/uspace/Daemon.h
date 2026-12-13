@@ -43,6 +43,7 @@ struct Settings {
     string transport;   /**< TRANSPORT (default: raw) */
     string cpu;         /**< CPU */
     string irqCpu;      /**< IRQ_CPU */
+    string irqPrio;     /**< IRQ_PRIO */
     string group;       /**< GROUP */
 };
 

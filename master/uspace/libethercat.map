@@ -4,6 +4,7 @@ global:
 ecrt_lib_init;
 ecrt_lib_cleanup;
 ecrt_lib_set_thread_scheduling;
+ecrt_lib_set_irq_thread_priority;
 ecrt_startup_master;
 ecrt_release_master;
 

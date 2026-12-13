@@ -52,7 +52,10 @@ vim: spelllang=en spell
   - `ECRT_RT_ATTR` function annotations for compile-time RT verification
     of application code (clang function-effects analysis).
   - NIC IRQ affinity pinning to the realtime CPU, before the first bus
-    scan (`irq_cpu` of `ecrt_startup_master()`).
+    scan (`irq_cpu` of `ecrt_startup_master()`), and on PREEMPT_RT the
+    IRQ threads at a chosen priority above the cyclic thread
+    (`ecrt_lib_set_irq_thread_priority()`, `ec_master --irq-prio`). Both
+    are put back as they were when the master stops.
 - Parallel Slave Configuration (PSC): slaves are configured
   concurrently, reducing bus startup time.
 - `ethercat` command-line tool connects over a Unix domain socket

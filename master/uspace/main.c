@@ -79,6 +79,10 @@ static const char *g_socket_path = EC_IPC_DEFAULT_SOCKET_PATH;
 /** Group granted access to the IPC socket (NULL = owner only) */
 static const char *g_socket_group = NULL;
 
+/** SCHED_FIFO priority for the NIC's interrupt threads with --irq-cpu
+ * (0 = leave them). */
+static int g_irq_prio = 0;
+
 /** Take the lock that says this process owns the interface.
  *
  * See EC_USPACE_LOCK_PATH_FMT. The lock is held (the fd stays open) until
@@ -260,6 +264,7 @@ int main(int argc, char *argv[])
         {"backup",     required_argument, 0, 'b'},
         {"cpu",        required_argument, 0, 'c'},
         {"irq-cpu",    required_argument, 0, 'q'},
+        {"irq-prio",   required_argument, 0, 'p'},
         {"debug",      required_argument, 0, 'd'},
         {"socket",       required_argument, 0, 's'},
         {"socket-group", required_argument, 0, 'g'},
@@ -269,7 +274,7 @@ int main(int argc, char *argv[])
         {0, 0, 0, 0}
     };
 
-    while ((c = getopt_long(argc, argv, "i:t:b:c:q:d:s:g:flh",
+    while ((c = getopt_long(argc, argv, "i:t:b:c:q:p:d:s:g:flh",
                     long_options, NULL)) != -1) {
         switch (c) {
             case 'i':
@@ -332,6 +337,14 @@ int main(int argc, char *argv[])
                 }
                 cur.irq_cpu = (int)strtol(optarg, NULL, 0);
                 break;
+            case 'p':
+                g_irq_prio = (int)strtol(optarg, NULL, 0);
+                if (g_irq_prio < 1 || g_irq_prio > 99) {
+                    fprintf(stderr,
+                            "Error: --irq-prio must be 1..99\n");
+                    return 1;
+                }
+                break;
             case 'd':
                 g_debug_level = (unsigned int)strtoul(optarg, NULL, 0);
                 break;
@@ -368,6 +381,13 @@ int main(int argc, char *argv[])
                         "                            (the CPU of the"
                         " application's cyclic thread)\n");
                 fprintf(stdout, "\nGlobal options:\n");
+                fprintf(stdout,
+                        "  -p, --irq-prio <1..99>    With --irq-cpu: the"
+                        " NIC's interrupt threads at this\n"
+                        "                            SCHED_FIFO priority"
+                        " (PREEMPT_RT; above the cyclic\n"
+                        "                            thread). Put back"
+                        " when the master stops\n");
                 fprintf(stdout,
                         "  -d, --debug <level>       Set debug level"
                         " (default: 1)\n");
@@ -475,6 +495,10 @@ int main(int argc, char *argv[])
 
     signal(SIGINT, signal_handler);
     signal(SIGTERM, signal_handler);
+
+    if (g_irq_prio > 0) {
+        ecrt_lib_set_irq_thread_priority(g_irq_prio);
+    }
 
     ret = ecrt_lib_init(log_cb, g_socket_path);
     if (ret < 0) {

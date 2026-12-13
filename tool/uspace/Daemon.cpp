@@ -70,6 +70,8 @@ Settings readSettings()
             s.cpu = value;
         else if (key == "IRQ_CPU")
             s.irqCpu = value;
+        else if (key == "IRQ_PRIO")
+            s.irqPrio = value;
         else if (key == "GROUP")
             s.group = value;
     }

@@ -265,6 +265,22 @@ static void raw_close(ec_transport_t *transport)
         transport->rtt = NULL;
     }
     if (raw) {
+        /* The IRQs go back to the CPUs they were on before the master
+         * pinned them (irq_cpu), and their threads to their priority;
+         * that needs the same privileges as the pinning did. */
+        int ret = ec_irq_restore_affinity(&raw->irqs);
+        if (ret < 0) {
+            EC_WARN("raw: could not put the IRQs of %s back on their"
+                    " CPUs: %s\n", transport->interface, strerror(-ret));
+        }
+        ret = ec_irq_restore_threads(&raw->irqs);
+        if (ret < 0) {
+            EC_WARN("raw: could not put the IRQ threads of %s back at"
+                    " their priority: %s\n", transport->interface,
+                    strerror(-ret));
+        }
+    }
+    if (raw) {
         if (raw->socket_fd >= 0) {
             close(raw->socket_fd);
             raw->socket_fd = -1;
@@ -560,11 +576,35 @@ static int raw_set_cpu_affinity(ec_transport_t *transport, int cpu)
 {
     ec_transport_raw_t *raw = transport->priv;
 
+    int pinned, prio;
+
     if (!raw || raw->irqs.count <= 0) {
         return -ENODEV;
     }
 
-    return ec_irq_set_affinity(&raw->irqs, cpu);
+    pinned = ec_irq_set_affinity(&raw->irqs, cpu);
+
+    /* The interrupt threads above the cyclic thread on that CPU
+     * (ecrt_lib_set_irq_thread_priority()). */
+    prio = ec_irq_get_thread_priority();
+    if (pinned > 0 && prio > 0) {
+        int found = 0;
+        int ret = ec_irq_raise_threads(&raw->irqs, prio, &found);
+        if (found == 0) {
+            EC_INFO("raw: the IRQs of %s have no threads (not PREEMPT_RT,"
+                    " or the driver asks for none); priority left\n",
+                    transport->interface);
+        } else if (ret < 0) {
+            EC_WARN("raw: could not raise the %d IRQ threads of %s to"
+                    " FIFO %d: %s\n", found, transport->interface, prio,
+                    strerror(-ret));
+        } else {
+            EC_INFO("raw: %d of the %d IRQ threads of %s raised to FIFO"
+                    " %d\n", ret, found, transport->interface, prio);
+        }
+    }
+
+    return pinned;
 }
 
 /****************************************************************************/

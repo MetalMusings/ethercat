@@ -30,6 +30,7 @@
 
 #include "../device.h"
 #include "../master.h"
+#include "../../transport/irq_pin.h"
 
 #include <errno.h>
 #include <stdatomic.h>
@@ -102,6 +103,18 @@ int ecrt_lib_init(ec_log_cb_t log_cb, const char *socket_path)
  *  Once, at startup: the library does not move them afterwards.  A failure
  *  is reported and not fatal -- the bus works with the IRQs where they are,
  *  only its timing is at the mercy of that CPU's other load. */
+__attribute__((visibility("default")))
+int ecrt_lib_set_irq_thread_priority(int priority)
+{
+    if (priority < 0 || priority > 99) {
+        return -EINVAL;
+    }
+    ec_irq_set_thread_priority(priority);
+    return 0;
+}
+
+/****************************************************************************/
+
 static void pin_transport_irqs(ec_master_t *master, int cpu)
 {
     ec_transport_t *transports[2];

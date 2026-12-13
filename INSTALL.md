@@ -83,7 +83,7 @@ $ ethercat slaves
 Or let the tool start and stop the daemon, the way `ethercatctl` does
 for the kernel master. Without arguments, `ethercat start` takes the
 settings from `$(sysconfdir)/ethercat-uspace.conf` (`INTERFACE`,
-`TRANSPORT`, `CPU`, `IRQ_CPU`, `GROUP`); arguments after `--` go to
+`TRANSPORT`, `CPU`, `IRQ_CPU`, `IRQ_PRIO`, `GROUP`); arguments after `--` go to
 `ec_master` instead:
 
 ```bash

@@ -52,12 +52,38 @@
 /** Maximum number of MSI-X vectors tracked per interface. */
 #define EC_IRQ_MAX_VECTORS 64
 
+/** Room for one /proc/irq/$irq/smp_affinity mask (1024 CPUs: 32 words). */
+#define EC_IRQ_MASK_LEN 296
+
+/** Most interrupt threads recorded per interface (some IRQs have two). */
+#define EC_IRQ_MAX_THREADS (2 * EC_IRQ_MAX_VECTORS)
+
+/**
+ * One interrupt thread (PREEMPT_RT: irq/<n>-<name>) as it was before
+ * ec_irq_raise_threads().
+ */
+typedef struct {
+    int pid;
+    int policy;
+    int priority;
+    char comm[32];                 /**< Its name then: a pid reused since is
+                                        left alone. */
+} ec_irq_thread_t;
+
 /**
  * Set of IRQ numbers belonging to one network interface.
  */
 typedef struct {
     int count;                     /**< Number of valid entries in irq[]. */
     int irq[EC_IRQ_MAX_VECTORS];   /**< IRQ numbers, ascending. */
+    int saved;                     /**< mask[] holds the affinities read
+                                        before the first pinning. */
+    char mask[EC_IRQ_MAX_VECTORS][EC_IRQ_MASK_LEN]; /**< Saved masks;
+                                        "" = could not be read. */
+    int threads_saved;             /**< thread[] holds the threads as they
+                                        were before the first raise. */
+    int thread_count;              /**< Valid entries in thread[]. */
+    ec_irq_thread_t thread[EC_IRQ_MAX_THREADS];
 } ec_irq_set_t;
 
 /**
@@ -107,6 +133,8 @@ int ec_irq_scan_proc_interrupts(const char *path, const char *name_a,
 /**
  * Set the CPU affinity for all IRQs in a set.
  *
+ * The first call saves each IRQ's affinity as it was (see
+ * ec_irq_restore_affinity()); later calls keep that first record.
  * Writes the CPU mask to /proc/irq/$irq/smp_affinity for each entry.
  * Failures on individual vectors are skipped (some vectors may not be
  * retargetable); success means at least one vector was pinned.
@@ -117,6 +145,73 @@ int ec_irq_scan_proc_interrupts(const char *path, const char *name_a,
  *         negative errno if the arguments are invalid or no IRQ could
  *         be pinned.
  */
-int ec_irq_set_affinity(const ec_irq_set_t *set, int cpu);
+int ec_irq_set_affinity(ec_irq_set_t *set, int cpu);
+
+/**
+ * Put back the affinities saved by the first ec_irq_set_affinity().
+ *
+ * Does nothing when nothing was pinned. The record is dropped either way,
+ * so a second call does nothing.
+ *
+ * \param set  IRQ set given to ec_irq_set_affinity().
+ * \return Number of IRQs put back (0 when nothing was saved), or the
+ *         first negative errno when none could be written.
+ */
+int ec_irq_restore_affinity(ec_irq_set_t *set);
+
+/**
+ * The SCHED_FIFO priority for the interrupt threads of pinned NICs
+ * (ecrt_lib_set_irq_thread_priority()); 0 = leave them.
+ */
+void ec_irq_set_thread_priority(int priority);
+int ec_irq_get_thread_priority(void);
+
+/**
+ * Give the interrupt threads of a set's IRQs the SCHED_FIFO priority.
+ *
+ * On PREEMPT_RT every interrupt runs in a kernel thread irq/<n>-<name> at
+ * SCHED_FIFO 50. With the IRQs pinned to the cyclic thread's CPU, a
+ * higher-priority cyclic thread delays the frame's reception until it is
+ * done; above it, the interrupt is handled at once.
+ *
+ * The first call records each thread as it was (ec_irq_restore_threads());
+ * later calls keep that record.
+ *
+ * \param set       IRQ set from ec_irq_discover().
+ * \param priority  SCHED_FIFO priority, 1..99.
+ * \param found     Set to the number of threads found (may be NULL).
+ * \return Number of threads set; 0 when none were found (no PREEMPT_RT,
+ *         or the driver asks for none); the first negative errno when
+ *         none could be set.
+ */
+int ec_irq_raise_threads(ec_irq_set_t *set, int priority, int *found);
+
+/**
+ * Put the threads recorded by the first ec_irq_raise_threads() back at
+ * their policy and priority, those that still have the name they had.
+ * The record is dropped either way.
+ *
+ * \return Number put back (0 when nothing was recorded), or the first
+ *         negative errno when none could be.
+ */
+int ec_irq_restore_threads(ec_irq_set_t *set);
+
+/** Reads / sets a thread's scheduling (tests replace them). */
+typedef int (*ec_irq_getsched_fn)(int pid, int *policy, int *priority);
+typedef int (*ec_irq_setsched_fn)(int pid, int policy, int priority);
+
+/**
+ * Use other scheduling functions in place of sched_getscheduler() /
+ * sched_setscheduler() (tests). NULL = the real ones.
+ */
+void ec_irq_set_sched_ops(ec_irq_getsched_fn get, ec_irq_setsched_fn set);
+
+/**
+ * Use another directory in place of /proc for the affinity files (tests).
+ *
+ * \param root  Directory holding irq/$irq/smp_affinity and the threads'
+ *              <pid>/comm; NULL = /proc.
+ */
+void ec_irq_set_proc_root(const char *root);
 
 #endif /* __EC_TRANSPORT_IRQ_PIN_H__ */
