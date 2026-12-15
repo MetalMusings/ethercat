@@ -45,6 +45,7 @@ check_PROGRAMS = \
 	test_shared \
 	test_sim_coe \
 	test_sim_sdo_timeout \
+	test_sim_sdo_pace \
 	test_sim_frame_stats \
 	test_sim_roundtrip \
 	test_rtt \
@@ -100,6 +101,7 @@ test_pdo_print_SOURCES = test_pdo_print.c test.h
 test_rt_pagefault_SOURCES = test_rt_pagefault.c test.h
 test_shared_SOURCES = test_shared.c test.h
 test_sim_coe_SOURCES = test_sim_coe.c test.h
+test_sim_sdo_pace_SOURCES = test_sim_sdo_pace.c test.h
 test_sim_sdo_timeout_SOURCES = test_sim_sdo_timeout.c test.h
 test_sim_frame_stats_SOURCES = test_sim_frame_stats.c test.h
 test_sim_roundtrip_SOURCES = test_sim_roundtrip.c test.h

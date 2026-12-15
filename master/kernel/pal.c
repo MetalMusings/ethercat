@@ -55,6 +55,13 @@ static void ec_master_nanosleep(const unsigned long nsecs)
 
 #endif // EC_USE_HRTIMER
 
+/** Work for the idle thread was queued.  The kernel's idle thread sleeps
+ * one jiffy at most (schedule_timeout(1)), so nothing to do here. */
+void ec_master_idle_thread_kick(ec_master_t *master)
+{
+    (void) master;
+}
+
 void ec_master_idle_thread_schedule(ec_master_t *master, int sent_bytes) {
     if (ec_fsm_master_idle(&master->fsm)) {
 #ifdef EC_USE_HRTIMER

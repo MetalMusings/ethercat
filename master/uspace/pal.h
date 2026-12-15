@@ -110,6 +110,12 @@ typedef struct {
     struct ec_transport *backup_transport; /**< Backup transport (borrowed, NULL if none). */
     uint8_t main_mac[ETH_ALEN];           /**< Copied MAC address. */
     uint8_t backup_mac[ETH_ALEN];         /**< Copied backup MAC address. */
+    pthread_mutex_t kick_lock;            /**< Guards kicked (idle thread wake-up). */
+    pthread_cond_t kick_cond;             /**< Signalled by ec_master_idle_thread_kick(). */
+    int kicked;                           /**< Work queued since the idle thread looked. */
 } ec_master_pal_t;
+
+void ec_master_pal_kick_init(ec_master_pal_t *pal);
+void ec_master_pal_kick_clear(ec_master_pal_t *pal);
 
 #endif /* __EC_USPACE_PAL_H__ */

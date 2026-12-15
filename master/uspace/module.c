@@ -186,6 +186,7 @@ ec_master_t *ecrt_startup_master(unsigned int index,
     /* Borrow transport pointers — caller owns them, library opens/closes */
     master->pal.transport = transport;
     master->pal.backup_transport = backup_transport;
+    ec_master_pal_kick_init(&master->pal);
 
     /* Open main transport (interface stored in transport->interface) */
     ret = ec_transport_open(master->pal.transport);
@@ -326,6 +327,7 @@ out_close_backup:
 out_close_main:
     ec_transport_close(master->pal.transport);
 out_free:
+    ec_master_pal_kick_clear(&master->pal);
     free(master);
     return NULL;
 }
@@ -362,6 +364,7 @@ static void release_master_internal(ec_master_t *master)
         ec_transport_close(master->pal.transport);
     }
 
+    ec_master_pal_kick_clear(&master->pal);
     free(master);
 }
 

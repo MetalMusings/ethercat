@@ -3256,6 +3256,7 @@ int ecrt_master_sdo_download(ec_master_t *master, uint16_t slave_position,
     list_add_tail(&request.list, &slave->sdo_requests);
 
     ec_sem_up(&master->master_sem);
+    ec_master_idle_thread_kick(master);
 
     // wait for processing through FSM
     if (ec_wq_wait_interruptible(master->request_queue,
@@ -3341,6 +3342,7 @@ int ecrt_master_sdo_download_complete(ec_master_t *master,
     list_add_tail(&request.list, &slave->sdo_requests);
 
     ec_sem_up(&master->master_sem);
+    ec_master_idle_thread_kick(master);
 
     // wait for processing through FSM
     if (ec_wq_wait_interruptible(master->request_queue,
@@ -3417,6 +3419,7 @@ int ecrt_master_sdo_upload(ec_master_t *master, uint16_t slave_position,
     list_add_tail(&request.list, &slave->sdo_requests);
 
     ec_sem_up(&master->master_sem);
+    ec_master_idle_thread_kick(master);
 
     // wait for processing through FSM
     if (ec_wq_wait_interruptible(master->request_queue,

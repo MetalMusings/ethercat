@@ -278,11 +278,77 @@ static void ec_master_nanosleep(const unsigned long nsecs) {
     clock_nanosleep(CLOCK_MONOTONIC, 0, &ts, NULL);
 }
 
+void ec_master_pal_kick_init(ec_master_pal_t *pal)
+{
+    pthread_condattr_t attr;
+
+    pthread_mutex_init(&pal->kick_lock, NULL);
+    pthread_condattr_init(&attr);
+    pthread_condattr_setclock(&attr, CLOCK_MONOTONIC);
+    pthread_cond_init(&pal->kick_cond, &attr);
+    pthread_condattr_destroy(&attr);
+    pal->kicked = 0;
+}
+
+void ec_master_pal_kick_clear(ec_master_pal_t *pal)
+{
+    pthread_cond_destroy(&pal->kick_cond);
+    pthread_mutex_destroy(&pal->kick_lock);
+}
+
+/** Work for the idle thread was queued (an SDO request from the
+ * application or the tool): end its pause, so that the request does not
+ * wait for the rest of the idle send interval. */
+void ec_master_idle_thread_kick(ec_master_t *master)
+{
+    pthread_mutex_lock(&master->pal.kick_lock);
+    master->pal.kicked = 1;
+    pthread_cond_signal(&master->pal.kick_cond);
+    pthread_mutex_unlock(&master->pal.kick_lock);
+}
+
+/** Pause the idle thread for nsecs, or until ec_master_idle_thread_kick(). */
+static void ec_master_idle_wait(ec_master_t *master, unsigned long nsecs)
+{
+    struct timespec ts;
+
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    ts.tv_sec += nsecs / 1000000000UL;
+    ts.tv_nsec += nsecs % 1000000000UL;
+    if (ts.tv_nsec >= 1000000000L) {
+        ts.tv_sec++;
+        ts.tv_nsec -= 1000000000L;
+    }
+    pthread_mutex_lock(&master->pal.kick_lock);
+    while (!master->pal.kicked) {
+        if (pthread_cond_timedwait(&master->pal.kick_cond,
+                    &master->pal.kick_lock, &ts) != 0) {
+            break; /* timed out */
+        }
+    }
+    master->pal.kicked = 0;
+    pthread_mutex_unlock(&master->pal.kick_lock);
+}
+
+/** The idle thread's pause while a slave FSM is working (a mailbox
+ * transfer: SDO, dictionary): the next step only waits for the reply. */
+#define EC_IDLE_SLAVE_FSM_PAUSE_NS 250000UL
+
 void ec_master_idle_thread_schedule(ec_master_t *master, int sent_bytes) {
-    if (ec_fsm_master_idle(&master->fsm)) {
-        ec_master_nanosleep(master->send_interval * 1000);
+    unsigned long busy_ns = sent_bytes * EC_BYTE_TRANSMISSION_TIME_NS;
+
+    if (!ec_fsm_master_idle(&master->fsm)) {
+        ec_master_nanosleep(busy_ns);
+    } else if (__atomic_load_n(&master->fsm_exec_count, __ATOMIC_RELAXED)) {
+        /* A slave FSM takes one step per round, and an SDO transfer is
+         * four (request, mailbox check, check again or fetch, reply): at
+         * the idle send interval (4 ms) each SDO an application wrote
+         * before it activated took 16 ms, 0.34 s for ecat's 21 settings
+         * at load (2026-12-15).  Go again soon instead. */
+        ec_master_nanosleep(busy_ns > EC_IDLE_SLAVE_FSM_PAUSE_NS
+                ? busy_ns : EC_IDLE_SLAVE_FSM_PAUSE_NS);
     } else {
-        ec_master_nanosleep(sent_bytes * EC_BYTE_TRANSMISSION_TIME_NS);
+        ec_master_idle_wait(master, master->send_interval * 1000UL);
     }
 }
 

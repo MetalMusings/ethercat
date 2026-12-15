@@ -405,6 +405,7 @@ void ec_master_internal_send_cb(void *);
 void ec_master_internal_receive_cb(void *);
 
 void ec_master_idle_thread_schedule(ec_master_t *master, int sent_bytes);
+void ec_master_idle_thread_kick(ec_master_t *master);
 void ec_master_operation_thread_schedule(ec_master_t *master);
 
 ec_time_t ec_current_time(void) EC_RT_ATTR;
