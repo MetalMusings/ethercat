@@ -58,7 +58,7 @@ string CommandFoeRead::helpString(const string &binaryBaseName) const
         << "                            printed to stdout." << endl
         << "  --alias       -a <alias>  " << endl
         << "  --position    -p <pos>    SubDevice selection. See the help" << endl
-        << "                            of the 'SubDevices' command." << endl
+        << "                            of the 'subdevices' command." << endl
         << endl
         << numericInfo();
 

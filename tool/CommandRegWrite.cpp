@@ -63,7 +63,7 @@ string CommandRegWrite::helpString(const string &binaryBaseName) const
         << "  --alias     -a <alias>" << endl
         << "  --position  -p <pos>    SubDevice selection. See the help of"
         << endl
-        << "                          the 'SubDevices' command." << endl
+        << "                          the 'subdevices' command." << endl
         << "  --type      -t <type>   Data type (see above)." << endl
         << "  --emergency -e          Send as emergency request." << endl
         << endl

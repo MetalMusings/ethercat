@@ -49,7 +49,7 @@ string CommandStates::helpString(const string &binaryBaseName) const
         << "Command-specific options:" << endl
         << "  --alias    -a <alias>" << endl
         << "  --position -p <pos>    SubDevice selection. See the help of" << endl
-        << "                         the 'SubDevices' command." << endl
+        << "                         the 'subdevices' command." << endl
         << endl
         << numericInfo();
 

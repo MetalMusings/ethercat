@@ -64,7 +64,7 @@ string CommandFoeWrite::helpString(const string &binaryBaseName) const
         << "                            FILENAME is used by default." << endl
         << "  --alias       -a <alias>" << endl
         << "  --position    -p <pos>    SubDevice selection. See the help" << endl
-        << "                            of the 'SubDevices' command." << endl
+        << "                            of the 'subdevices' command." << endl
         << endl
         << numericInfo();
 

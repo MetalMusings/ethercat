@@ -77,7 +77,7 @@ string CommandPdos::helpString(const string &binaryBaseName) const
         << "Command-specific options:" << endl
         << "  --alias    -a <alias>" << endl
         << "  --position -p <pos>    SubDevice selection. See the help of" << endl
-        << "                         the 'SubDevices' command." << endl
+        << "                         the 'subdevices' command." << endl
         << "  --skin     -s <skin>   Choose output skin. Possible values are"
         << endl
         << "                         \"default\" and \"etherlab\"." << endl
@@ -217,7 +217,7 @@ void CommandPdos::etherlabConfig(
     }
     cout << endl
         << "%" << endl
-        << "function rv = SubDevice" << slave.position << "()" << endl << endl;
+        << "function rv = subdevice" << slave.position << "()" << endl << endl;
 
     cout << "% SubDevice configuration" << endl << endl;
 

@@ -48,7 +48,7 @@ string CommandMaster::helpString(const string &binaryBaseName) const
         << getBriefDescription() << endl
         << endl
         << "Command-specific options:" << endl
-        << "  --master -m <indices>  MainDevice indices. A comma-separated" << endl
+        << "  --maindevice -m <indices>  MainDevice indices. A comma-separated" << endl
         << "                         list with ranges is supported." << endl
         << "                         Example: 1,4,5,7-9. Default: - (all)."
         << endl << endl
