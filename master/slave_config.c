@@ -265,12 +265,12 @@ int ec_slave_config_attach(
 
     if (!(slave = ec_master_find_slave(
                     sc->master, sc->alias, sc->position))) {
-        EC_CONFIG_DBG(sc, 1, "Failed to find slave for configuration.\n");
+        EC_CONFIG_DBG(sc, 1, "Failed to find SubDevice for configuration.\n");
         return -ENOENT;
     }
 
     if (slave->config) {
-        EC_CONFIG_DBG(sc, 1, "Failed to attach configuration. Slave %u"
+        EC_CONFIG_DBG(sc, 1, "Failed to attach configuration. SubDevice %u"
                 " already has a configuration!\n", slave->ring_position);
         return -EEXIST;
     }
@@ -281,7 +281,7 @@ int ec_slave_config_attach(
 #endif
             slave->sii.vendor_id != sc->vendor_id
        ) {
-        EC_CONFIG_DBG(sc, 1, "Slave %u has no matching vendor ID (0x%08X)"
+        EC_CONFIG_DBG(sc, 1, "SubDevice %u has no matching vendor ID (0x%08X)"
                 " for configuration (0x%08X).\n",
                 slave->ring_position, slave->sii.vendor_id, sc->vendor_id);
         return -EINVAL;
@@ -293,7 +293,7 @@ int ec_slave_config_attach(
 #endif
             slave->sii.product_code != sc->product_code
        ) {
-        EC_CONFIG_DBG(sc, 1, "Slave %u has no matching product code (0x%08X)"
+        EC_CONFIG_DBG(sc, 1, "SubDevice %u has no matching product code (0x%08X)"
                 " for configuration (0x%08X).\n",
                 slave->ring_position, slave->sii.product_code,
                 sc->product_code);
@@ -304,7 +304,7 @@ int ec_slave_config_attach(
     slave->config = sc;
     sc->slave = slave;
 
-    EC_CONFIG_DBG(sc, 1, "Attached slave %u.\n", slave->ring_position);
+    EC_CONFIG_DBG(sc, 1, "Attached SubDevice %u.\n", slave->ring_position);
     return 0;
 }
 
@@ -1050,7 +1050,7 @@ int ecrt_slave_config_sdo(ec_slave_config_t *sc, uint16_t index,
             __func__, sc, index, subindex, data, size);
 
     if (slave && !(slave->sii.mailbox_protocols & EC_MBOX_COE)) {
-        EC_CONFIG_WARN(sc, "Attached slave does not support CoE!\n");
+        EC_CONFIG_WARN(sc, "Attached SubDevice does not support CoE!\n");
     }
 
     if (!(req = (ec_sdo_request_t *)
@@ -1152,7 +1152,7 @@ int ecrt_slave_config_complete_sdo_from(ec_slave_config_t *sc,
     }
 
     if (slave && !(slave->sii.mailbox_protocols & EC_MBOX_COE)) {
-        EC_CONFIG_WARN(sc, "Attached slave does not support CoE!\n");
+        EC_CONFIG_WARN(sc, "Attached SubDevice does not support CoE!\n");
     }
 
     if (!(req = (ec_sdo_request_t *)
@@ -1450,7 +1450,7 @@ int ecrt_slave_config_idn(ec_slave_config_t *sc, uint8_t drive_no,
     }
 
     if (slave && !(slave->sii.mailbox_protocols & EC_MBOX_SOE)) {
-        EC_CONFIG_WARN(sc, "Attached slave does not support SoE!\n");
+        EC_CONFIG_WARN(sc, "Attached SubDevice does not support SoE!\n");
     }
 
     if (!(req = (ec_soe_request_t *)

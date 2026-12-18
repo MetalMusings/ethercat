@@ -34,7 +34,7 @@ using namespace std;
 /****************************************************************************/
 
 CommandFoeWrite::CommandFoeWrite():
-    FoeCommand("foe_write", "Store a file on a slave via FoE.")
+    FoeCommand("foe_write", "Store a file on a SubDevice via FoE.")
 {
 }
 
@@ -49,7 +49,7 @@ string CommandFoeWrite::helpString(const string &binaryBaseName) const
         << endl
         << getBriefDescription() << endl
         << endl
-        << "This command requires a single slave to be selected." << endl
+        << "This command requires a single SubDevice to be selected." << endl
         << endl
         << "Arguments:" << endl
         << "  FILENAME can either be a path to a file, or '-'. In" << endl
@@ -57,14 +57,14 @@ string CommandFoeWrite::helpString(const string &binaryBaseName) const
         << "           the --output-file option has to be specified." << endl
         << endl
         << "Command-specific options:" << endl
-        << "  --output-file -o <file>   Target filename on the slave." << endl
+        << "  --output-file -o <file>   Target filename on the SubDevice." << endl
         << "                            If the FILENAME argument is" << endl
         << "                            '-', this is mandatory." << endl
         << "                            Otherwise, the basename() of" << endl
         << "                            FILENAME is used by default." << endl
         << "  --alias       -a <alias>" << endl
-        << "  --position    -p <pos>    Slave selection. See the help" << endl
-        << "                            of the 'slaves' command." << endl
+        << "  --position    -p <pos>    SubDevice selection. See the help" << endl
+        << "                            of the 'SubDevices' command." << endl
         << endl
         << numericInfo();
 
@@ -89,7 +89,7 @@ void CommandFoeWrite::execute(const StringVector &args)
     if (args[0] == "-") {
         loadFoeData(&data, cin);
         if (getOutputFile().empty()) {
-            err << "Please specify a filename for the slave side"
+            err << "Please specify a filename for the SubDevice side"
                 << " with --output-file!";
             throwCommandException(err);
         } else {

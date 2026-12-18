@@ -215,7 +215,7 @@ void ec_voe_handler_state_write_start(ec_voe_handler_t *voe)
     }
 
     if (!(slave->sii.mailbox_protocols & EC_MBOX_VOE)) {
-        EC_SLAVE_ERR(slave, "Slave does not support VoE!\n");
+        EC_SLAVE_ERR(slave, "SubDevice does not support VoE!\n");
         voe->state = ec_voe_handler_state_error;
         voe->request_state = EC_INT_REQUEST_FAILURE;
         return;
@@ -262,7 +262,7 @@ void ec_voe_handler_state_write_response(ec_voe_handler_t *voe)
             unsigned long diff_ms = ec_time_to_ms(
                 ec_current_time() - voe->time_start);
             if (diff_ms < EC_VOE_RESPONSE_TIMEOUT) {
-                EC_SLAVE_DBG(slave, 1, "Slave did not respond to"
+                EC_SLAVE_DBG(slave, 1, "SubDevice did not respond to"
                         " VoE write request. Retrying after %lu ms...\n",
                         diff_ms);
                 // no response; send request datagram again
@@ -295,7 +295,7 @@ void ec_voe_handler_state_read_start(ec_voe_handler_t *voe)
     EC_SLAVE_DBG(slave, 1, "Reading VoE data.\n");
 
     if (!(slave->sii.mailbox_protocols & EC_MBOX_VOE)) {
-        EC_SLAVE_ERR(slave, "Slave does not support VoE!\n");
+        EC_SLAVE_ERR(slave, "SubDevice does not support VoE!\n");
         voe->state = ec_voe_handler_state_error;
         voe->request_state = EC_INT_REQUEST_FAILURE;
         return;
@@ -443,7 +443,7 @@ void ec_voe_handler_state_read_nosync_start(ec_voe_handler_t *voe)
     EC_SLAVE_DBG(slave, 1, "Reading VoE data.\n");
 
     if (!(slave->sii.mailbox_protocols & EC_MBOX_VOE)) {
-        EC_SLAVE_ERR(slave, "Slave does not support VoE!\n");
+        EC_SLAVE_ERR(slave, "SubDevice does not support VoE!\n");
         voe->state = ec_voe_handler_state_error;
         voe->request_state = EC_INT_REQUEST_FAILURE;
         return;
@@ -484,7 +484,7 @@ void ec_voe_handler_state_read_nosync_response(ec_voe_handler_t *voe)
     if (datagram->working_counter == 0) {
         voe->state = ec_voe_handler_state_error;
         voe->request_state = EC_INT_REQUEST_FAILURE;
-        EC_SLAVE_DBG(slave, 1, "Slave did not send VoE data.\n");
+        EC_SLAVE_DBG(slave, 1, "SubDevice did not send VoE data.\n");
         return;
     }
 

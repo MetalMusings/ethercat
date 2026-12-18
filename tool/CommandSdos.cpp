@@ -67,8 +67,8 @@ string CommandSdos::helpString(const string &binaryBaseName) const
         << endl << endl
         << "Command-specific options:" << endl
         << "  --alias    -a <alias>" << endl
-        << "  --position -p <pos>    Slave selection. See the help of" << endl
-        << "                         the 'slaves' command." << endl
+        << "  --position -p <pos>    SubDevice selection. See the help of" << endl
+        << "                         the 'SubDevices' command." << endl
         << "  --quiet    -q          Only output SDOs (without the" << endl
         << "                         SDO entries)." << endl
         << endl
@@ -122,8 +122,8 @@ void CommandSdos::listSlaveSdos(
     const DataType *d;
 
     if (showHeader && slave.sdo_count)
-        cout << "=== Master " << m.getIndex()
-            << ", Slave " << slave.position << " ===" << endl;
+        cout << "=== MainDevice " << m.getIndex()
+            << ", SubDevice " << slave.position << " ===" << endl;
 
     for (i = 0; i < slave.sdo_count; i++) {
         m.getSdo(&sdo, slave.position, i);

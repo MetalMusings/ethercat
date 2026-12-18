@@ -281,7 +281,7 @@ int ec_fsm_slave_action_process_sdo(
 
     if (slave->current_state & EC_SLAVE_STATE_ACK_ERR) {
         EC_SLAVE_WARN(slave, "Aborting SDO request,"
-                " slave has error flag set.\n");
+                " SubDevice has error flag set.\n");
         request->state = EC_INT_REQUEST_FAILURE;
         ec_wq_wake_all(&slave->master->request_queue);
         fsm->state = ec_fsm_slave_state_idle;
@@ -289,7 +289,7 @@ int ec_fsm_slave_action_process_sdo(
     }
 
     if (slave->current_state == EC_SLAVE_STATE_INIT) {
-        EC_SLAVE_WARN(slave, "Aborting SDO request, slave is in INIT.\n");
+        EC_SLAVE_WARN(slave, "Aborting SDO request, SubDevice is in INIT.\n");
         request->state = EC_INT_REQUEST_FAILURE;
         ec_wq_wake_all(&slave->master->request_queue);
         fsm->state = ec_fsm_slave_state_idle;
@@ -382,7 +382,7 @@ int ec_fsm_slave_action_process_reg(
 
     if (slave->current_state & EC_SLAVE_STATE_ACK_ERR) {
         EC_SLAVE_WARN(slave, "Aborting register request,"
-                " slave has error flag set.\n");
+                " SubDevice has error flag set.\n");
         fsm->reg_request->state = EC_INT_REQUEST_FAILURE;
         ec_wq_wake_all(&slave->master->request_queue);
         fsm->reg_request = NULL;
@@ -484,7 +484,7 @@ int ec_fsm_slave_action_process_foe(
 
     if (slave->current_state & EC_SLAVE_STATE_ACK_ERR) {
         EC_SLAVE_WARN(slave, "Aborting FoE request,"
-                " slave has error flag set.\n");
+                " SubDevice has error flag set.\n");
         request->state = EC_INT_REQUEST_FAILURE;
         ec_wq_wake_all(&slave->master->request_queue);
         fsm->state = ec_fsm_slave_state_idle;
@@ -561,7 +561,7 @@ int ec_fsm_slave_action_process_soe(
 
     if (slave->current_state & EC_SLAVE_STATE_ACK_ERR) {
         EC_SLAVE_WARN(slave, "Aborting SoE request,"
-                " slave has error flag set.\n");
+                " SubDevice has error flag set.\n");
         req->state = EC_INT_REQUEST_FAILURE;
         ec_wq_wake_all(&slave->master->request_queue);
         fsm->state = ec_fsm_slave_state_idle;
@@ -569,7 +569,7 @@ int ec_fsm_slave_action_process_soe(
     }
 
     if (slave->current_state == EC_SLAVE_STATE_INIT) {
-        EC_SLAVE_WARN(slave, "Aborting SoE request, slave is in INIT.\n");
+        EC_SLAVE_WARN(slave, "Aborting SoE request, SubDevice is in INIT.\n");
         req->state = EC_INT_REQUEST_FAILURE;
         ec_wq_wake_all(&slave->master->request_queue);
         fsm->state = ec_fsm_slave_state_idle;
@@ -648,7 +648,7 @@ int ec_fsm_slave_action_process_eoe(
 
     if (slave->current_state & EC_SLAVE_STATE_ACK_ERR) {
         EC_SLAVE_WARN(slave, "Aborting EoE request,"
-                " slave has error flag set.\n");
+                " SubDevice has error flag set.\n");
         request->state = EC_INT_REQUEST_FAILURE;
         ec_wq_wake_all(&slave->master->request_queue);
         fsm->state = ec_fsm_slave_state_idle;
@@ -656,7 +656,7 @@ int ec_fsm_slave_action_process_eoe(
     }
 
     if (slave->current_state == EC_SLAVE_STATE_INIT) {
-        EC_SLAVE_WARN(slave, "Aborting EoE request, slave is in INIT.\n");
+        EC_SLAVE_WARN(slave, "Aborting EoE request, SubDevice is in INIT.\n");
         request->state = EC_INT_REQUEST_FAILURE;
         ec_wq_wake_all(&slave->master->request_queue);
         fsm->state = ec_fsm_slave_state_idle;

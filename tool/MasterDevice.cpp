@@ -86,8 +86,8 @@ void MasterDevice::open(Permissions perm)
             << ", ethercat tool: " << EC_IOCTL_VERSION_MAGIC << endl
             << "A probable reason is that the command-line tool" << endl
             << "you are using is built with a different" << endl
-            << "source code version than the running master." << endl
-            << "Please rebuild and install both the tool and the master.";
+            << "source code version than the running MainDevice." << endl
+            << "Please rebuild and install both the tool and the MainDevice.";
         throw MasterDeviceException(err);
     }
     masterCount = module_data.master_count;
@@ -111,7 +111,7 @@ void MasterDevice::getModule(ec_ioctl_module_t *data)
         err << "Failed to get module information: " << strerror(errno);
         if (errno == EINVAL) {
             // The userspace master refuses a client of another version.
-            err << " (is the running master a different version"
+            err << " (is the running MainDevice a different version"
                 " than this tool?)";
         }
         throw MasterDeviceException(err);
@@ -126,7 +126,7 @@ void MasterDevice::getMaster(ec_ioctl_master_t *data)
     if (ret < 0) {
         errno = -ret;
         stringstream err;
-        err << "Failed to get master information: " << strerror(errno);
+        err << "Failed to get MainDevice information: " << strerror(errno);
         throw MasterDeviceException(err);
     }
 }
@@ -141,7 +141,7 @@ void MasterDevice::getConfig(ec_ioctl_config_t *data, unsigned int index)
     if (ret < 0) {
         errno = -ret;
         stringstream err;
-        err << "Failed to get slave configuration: " << strerror(errno);
+        err << "Failed to get SubDevice configuration: " << strerror(errno);
         throw MasterDeviceException(err);
     }
 }
@@ -163,7 +163,7 @@ void MasterDevice::getConfigPdo(
     if (ret < 0) {
         errno = -ret;
         stringstream err;
-        err << "Failed to get slave config PDO: " << strerror(errno);
+        err << "Failed to get SubDevice config PDO: " << strerror(errno);
         throw MasterDeviceException(err);
     }
 }
@@ -187,7 +187,7 @@ void MasterDevice::getConfigPdoEntry(
     if (ret < 0) {
         errno = -ret;
         stringstream err;
-        err << "Failed to get slave config PDO entry: " << strerror(errno);
+        err << "Failed to get SubDevice config PDO entry: " << strerror(errno);
         throw MasterDeviceException(err);
     }
 }
@@ -207,7 +207,7 @@ void MasterDevice::getConfigSdo(
     if (ret < 0) {
         errno = -ret;
         stringstream err;
-        err << "Failed to get slave config SDO: " << strerror(errno);
+        err << "Failed to get SubDevice config SDO: " << strerror(errno);
         throw MasterDeviceException(err);
     }
 }
@@ -227,7 +227,7 @@ void MasterDevice::getConfigIdn(
     if (ret < 0) {
         errno = -ret;
         stringstream err;
-        err << "Failed to get slave config IDN: " << strerror(errno);
+        err << "Failed to get SubDevice config IDN: " << strerror(errno);
         throw MasterDeviceException(err);
     }
 }
@@ -247,7 +247,7 @@ void MasterDevice::getConfigFlag(
     if (ret < 0) {
         errno = -ret;
         stringstream err;
-        err << "Failed to get slave config flag: " << strerror(errno);
+        err << "Failed to get SubDevice config flag: " << strerror(errno);
         throw MasterDeviceException(err);
     }
 }
@@ -308,9 +308,9 @@ void MasterDevice::getSlave(ec_ioctl_slave_t *slave, uint16_t slaveIndex)
     if (ret < 0) {
         errno = -ret;
         stringstream err;
-        err << "Failed to get slave: ";
+        err << "Failed to get SubDevice: ";
         if (errno == EINVAL)
-            err << "Slave " << slaveIndex << " does not exist!";
+            err << "SubDevice " << slaveIndex << " does not exist!";
         else
             err << strerror(errno);
         throw MasterDeviceException(err);
@@ -614,7 +614,7 @@ void MasterDevice::roundtrip(ec_ioctl_rtt_t *io)
         if (ret == -EOPNOTSUPP) {
             err << "This transport cannot measure the frame round trip.";
         } else if (ret == -ENOTTY || ret == -EINVAL) {
-            err << "This master cannot measure the frame round trip"
+            err << "This MainDevice cannot measure the frame round trip"
                 " (version 1.8 or newer needed).";
         } else {
             err << "Failed to measure the round trip: " << strerror(errno);
@@ -704,9 +704,9 @@ void MasterDevice::requestState(
     if (ret < 0) {
         errno = -ret;
         stringstream err;
-        err << "Failed to request slave state: ";
+        err << "Failed to request SubDevice state: ";
         if (errno == EINVAL)
-            err << "Slave " << slavePosition << " does not exist!";
+            err << "SubDevice " << slavePosition << " does not exist!";
         else
             err << strerror(errno);
         throw MasterDeviceException(err);

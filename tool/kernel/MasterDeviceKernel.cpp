@@ -105,7 +105,7 @@ class MasterDeviceKernel : public MasterDeviceBackend
                     writable ? O_RDWR : O_RDONLY);
             if (fd == -1) {
                 stringstream err;
-                err << "Failed to open master device "
+                err << "Failed to open MainDevice device "
                     << deviceName.str() << ": " << strerror(errno);
                 throw runtime_error(err.str());
             }

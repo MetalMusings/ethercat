@@ -30,7 +30,7 @@ class CommandSlaves:
     public Command
 {
     public:
-        CommandSlaves();
+        CommandSlaves(const string &name = "subdevices");
 
         string helpString(const string &) const;
         void execute(const StringVector &);

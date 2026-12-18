@@ -465,7 +465,7 @@ void ec_fsm_slave_config_enter_mbox_sync(
 
     if (!slave->sii.mailbox_protocols) {
         // no mailbox protocols supported
-        EC_SLAVE_DBG(slave, 1, "Slave does not support"
+        EC_SLAVE_DBG(slave, 1, "SubDevice does not support"
                 " mailbox communication.\n");
 #ifdef EC_SII_ASSIGN
         ec_fsm_slave_config_enter_assign_pdi(fsm, datagram);
@@ -534,7 +534,7 @@ void ec_fsm_slave_config_enter_mbox_sync(
     } else { // no mailbox sync manager configurations provided
         ec_sync_t sync;
 
-        EC_SLAVE_DBG(slave, 1, "Slave does not provide"
+        EC_SLAVE_DBG(slave, 1, "SubDevice does not provide"
                 " mailbox sync manager configurations.\n");
 
         ec_datagram_fpwr(datagram, slave->station_address, 0x0800,
@@ -1341,7 +1341,7 @@ void ec_fsm_slave_config_enter_fmmu(
     if (slave->base_fmmu_count < slave->config->used_fmmus) {
         slave->error_flag = 1;
         fsm->state = ec_fsm_slave_config_state_error;
-        EC_SLAVE_ERR(slave, "Slave has less FMMUs (%u)"
+        EC_SLAVE_ERR(slave, "SubDevice has less FMMUs (%u)"
                 " than requested (%u).\n", slave->base_fmmu_count,
                 slave->config->used_fmmus);
         return;
@@ -1426,7 +1426,7 @@ void ec_fsm_slave_config_enter_dc_cycle(
 
     if (config->dc_assign_activate) {
         if (!slave->base_dc_supported || !slave->has_dc_system_time) {
-            EC_SLAVE_WARN(slave, "Slave seems not to support"
+            EC_SLAVE_WARN(slave, "SubDevice seems not to support"
                     " distributed clocks!\n");
         }
 
@@ -1549,7 +1549,7 @@ void ec_fsm_slave_config_state_dc_sync_check(
         if (diff_ms >= EC_DC_SYNC_WAIT_MS) {
             // SYNC0 is started anyway, as before; the application sees
             // dc_sync_failed in ecrt_slave_config_state()
-            EC_SLAVE_WARN(slave, "Slave did not sync after %lu ms.\n",
+            EC_SLAVE_WARN(slave, "SubDevice did not sync after %lu ms.\n",
                     diff_ms);
             slave->dc_sync_failed = 1;
         } else {
@@ -1944,7 +1944,7 @@ void ec_fsm_slave_config_reconfigure(
         ec_datagram_t *datagram /**< Datagram to use. */
         )
 {
-    EC_SLAVE_DBG(fsm->slave, 1, "Slave configuration detached during "
+    EC_SLAVE_DBG(fsm->slave, 1, "SubDevice configuration detached during "
             "configuration. Reconfiguring.");
 
     ec_fsm_slave_config_enter_init(fsm, datagram); // reconfigure

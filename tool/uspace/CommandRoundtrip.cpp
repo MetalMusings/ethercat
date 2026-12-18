@@ -36,10 +36,10 @@ string CommandRoundtrip::helpString(const string &binaryBaseName) const
         << endl
         << getBriefDescription() << endl
         << endl
-        << "Two times per frame, from when the master sends it until its"
+        << "Two times per frame, from when the MainDevice sends it until its"
         << endl
         << "answer is back:" << endl
-        << "  computer  from the master's send until the kernel received"
+        << "  computer  from the MainDevice's send until the kernel received"
         << endl
         << "            the answer: the bus and the computer's receive path"
         << endl
@@ -47,7 +47,7 @@ string CommandRoundtrip::helpString(const string &binaryBaseName) const
         << endl
         << "  wire      from the card sending the frame until the card"
         << endl
-        << "            received the answer: the slaves and the cables only."
+        << "            received the answer: the SubDevices and the cables only."
         << endl
         << "            Needs a card that stamps frames (e.g. Intel igc)."
         << endl

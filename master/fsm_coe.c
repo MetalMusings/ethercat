@@ -415,13 +415,13 @@ void ec_fsm_coe_dict_start(
     ec_slave_t *slave = fsm->slave;
 
     if (!(slave->sii.mailbox_protocols & EC_MBOX_COE)) {
-        EC_SLAVE_ERR(slave, "Slave does not support CoE!\n");
+        EC_SLAVE_ERR(slave, "SubDevice does not support CoE!\n");
         fsm->state = ec_fsm_coe_error;
         return;
     }
 
     if (slave->sii.has_general && !slave->sii.coe_details.enable_sdo_info) {
-        EC_SLAVE_ERR(slave, "Slave does not support"
+        EC_SLAVE_ERR(slave, "SubDevice does not support"
                 " SDO information service!\n");
         fsm->state = ec_fsm_coe_error;
         return;
@@ -601,7 +601,7 @@ static int ec_fsm_coe_dict_yield_to_config(
     }
 
     EC_SLAVE_DBG(slave, 1, "Aborting SDO dictionary fetch:"
-            " the slave has a state change pending.\n");
+            " the SubDevice has a state change pending.\n");
     fsm->state = ec_fsm_coe_error;
     return 1;
 }
@@ -1503,7 +1503,7 @@ void ec_fsm_coe_down_start(
     }
 
     if (!(slave->sii.mailbox_protocols & EC_MBOX_COE)) {
-        EC_SLAVE_ERR(slave, "Slave does not support CoE!\n");
+        EC_SLAVE_ERR(slave, "SubDevice does not support CoE!\n");
         request->error = EPROTONOSUPPORT;
         fsm->state = ec_fsm_coe_error;
         return;
@@ -1563,7 +1563,7 @@ void ec_fsm_coe_down_request(
         if (!fsm->datagram->working_counter) {
             if (diff_ms < fsm->request->response_timeout) {
 #if DEBUG_RETRIES
-                EC_SLAVE_DBG(slave, 1, "Slave did not respond to SDO"
+                EC_SLAVE_DBG(slave, 1, "SubDevice did not respond to SDO"
                         " download request. Retrying after %lu ms...\n",
                         diff_ms);
 #endif
@@ -2100,7 +2100,7 @@ void ec_fsm_coe_up_start(
             request->index, request->subindex);
 
     if (!(slave->sii.mailbox_protocols & EC_MBOX_COE)) {
-        EC_SLAVE_ERR(slave, "Slave does not support CoE!\n");
+        EC_SLAVE_ERR(slave, "SubDevice does not support CoE!\n");
         request->error = EPROTONOSUPPORT;
         fsm->state = ec_fsm_coe_error;
         return;
@@ -2149,7 +2149,7 @@ void ec_fsm_coe_up_request(
         if (!fsm->datagram->working_counter) {
             if (diff_ms < fsm->request->response_timeout) {
 #if DEBUG_RETRIES
-                EC_SLAVE_DBG(slave, 1, "Slave did not respond to"
+                EC_SLAVE_DBG(slave, 1, "SubDevice did not respond to"
                         " SDO upload request. Retrying after %lu ms...\n",
                         diff_ms);
 #endif

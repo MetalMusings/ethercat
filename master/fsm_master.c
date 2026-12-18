@@ -241,7 +241,7 @@ static int ec_fsm_master_fill_config_slot(
              * its FSM is idle again; the other slaves are unaffected. */
             if (ec_fsm_slave_is_busy(&slave->fsm)) {
                 EC_SLAVE_DBG(slave, 1, "Deferring configuration:"
-                        " slave FSM is busy.\n");
+                        " SubDevice FSM is busy.\n");
                 continue;
             }
 
@@ -489,7 +489,7 @@ void ec_fsm_master_state_broadcast(
     if (datagram->working_counter != fsm->slaves_responding[fsm->dev_idx]) {
         fsm->rescan_required = 1;
         fsm->slaves_responding[fsm->dev_idx] = datagram->working_counter;
-        EC_MASTER_INFO(master, "%u slave(s) responding on %s device. "
+        EC_MASTER_INFO(master, "%u SubDevice(s) responding on %s device. "
                 "Re-scanning on next possibility.\n",
                 fsm->slaves_responding[fsm->dev_idx],
                 ec_device_names[fsm->dev_idx != 0]);
@@ -499,8 +499,8 @@ void ec_fsm_master_state_broadcast(
             !master->devices[fsm->dev_idx].link_state) {
         ec_device_index_t dev_idx;
 
-        EC_MASTER_DBG(master, 1, "Master state machine detected "
-                "link down on %s device. Clearing slave list.\n",
+        EC_MASTER_DBG(master, 1, "MainDevice state machine detected "
+                "link down on %s device. Clearing SubDevice list.\n",
                 ec_device_names[fsm->dev_idx != 0]);
 
 #ifdef EC_EOE
@@ -526,7 +526,7 @@ void ec_fsm_master_state_broadcast(
             char state_str[EC_STATE_STRING_SIZE];
             fsm->slave_states[fsm->dev_idx] = states;
             ec_state_string(states, state_str, 1);
-            EC_MASTER_INFO(master, "Slave states on %s device: %s.\n",
+            EC_MASTER_INFO(master, "SubDevice states on %s device: %s.\n",
                     ec_device_names[fsm->dev_idx != 0], state_str);
         }
     } else {
@@ -590,7 +590,7 @@ void ec_fsm_master_state_broadcast(
             if (!(master->slaves =
                         (ec_slave_t *) ec_alloc(size))) {
                 EC_MASTER_ERR(master, "Failed to allocate %u bytes"
-                        " of slave memory!\n", size);
+                        " of SubDevice memory!\n", size);
                 master->scan_busy = 0;
                 master->initial_scan_done = 1;
                 ec_wq_wake_interruptible(&master->scan_queue);
@@ -913,7 +913,7 @@ void ec_fsm_master_state_read_state(
     if (datagram->working_counter != 1) {
         if (!slave->error_flag) {
             slave->error_flag = 1;
-            EC_SLAVE_DBG(slave, 1, "Slave did not respond to state query.\n");
+            EC_SLAVE_DBG(slave, 1, "SubDevice did not respond to state query.\n");
         }
         ec_fsm_master_restart(fsm);
         return;
@@ -1050,7 +1050,7 @@ void ec_fsm_master_state_dc_measure_delays(
         return;
     }
 
-    EC_MASTER_DBG(master, 1, "%u slaves responded to delay measuring"
+    EC_MASTER_DBG(master, 1, "%u SubDevices responded to delay measuring"
             " on %s link.\n",
             datagram->working_counter, ec_device_names[fsm->dev_idx != 0]);
 
@@ -1068,7 +1068,7 @@ void ec_fsm_master_state_dc_measure_delays(
     // begin scanning of slaves
     fsm->slave = master->slaves;
     master->scan_index = 0;
-    EC_MASTER_DBG(master, 1, "Scanning slave %u on %s link.\n",
+    EC_MASTER_DBG(master, 1, "Scanning SubDevice %u on %s link.\n",
             fsm->slave->ring_position,
             ec_device_names[fsm->slave->device_index != 0]);
     fsm->state = ec_fsm_master_state_scan_slave;
@@ -1125,7 +1125,7 @@ void ec_fsm_master_state_scan_slave(
     fsm->slave++;
     master->scan_index++;
     if (fsm->slave < master->slaves + master->slave_count) {
-        EC_MASTER_DBG(master, 1, "Scanning slave %u on %s link.\n",
+        EC_MASTER_DBG(master, 1, "Scanning SubDevice %u on %s link.\n",
                 fsm->slave->ring_position,
                 ec_device_names[fsm->slave->device_index != 0]);
         ec_fsm_slave_scan_start(&fsm->fsm_slave_scan, fsm->slave);
@@ -1143,7 +1143,7 @@ void ec_fsm_master_state_scan_slave(
     // reporting the initial scan as done.
     if (fsm->scan_failures && !master->initial_scan_done) {
         if (master->initial_scan_attempts < EC_INITIAL_SCAN_ATTEMPTS) {
-            EC_MASTER_WARN(master, "%u slave(s) not scanned (position %s),"
+            EC_MASTER_WARN(master, "%u SubDevice(s) not scanned (position %s),"
                     " scanning the bus again (attempt %u of %u).\n",
                     fsm->scan_failures, fsm->scan_failed,
                     master->initial_scan_attempts + 1,
@@ -1154,7 +1154,7 @@ void ec_fsm_master_state_scan_slave(
             return;
         }
         EC_MASTER_ERR(master, "Bus scan incomplete after %u attempts:"
-                " %u slave(s) not scanned (position %s).\n",
+                " %u SubDevice(s) not scanned (position %s).\n",
                 master->initial_scan_attempts, fsm->scan_failures,
                 fsm->scan_failed);
     }
@@ -1349,7 +1349,7 @@ void ec_fsm_master_enter_write_system_times(
     } else {
         if (master->active) {
             EC_MASTER_WARN(master, "No application time received up to now,"
-                    " but master already active.\n");
+                    " but MainDevice already active.\n");
         } else {
             EC_MASTER_DBG(master, 1, "No app_time received up to now.\n");
         }

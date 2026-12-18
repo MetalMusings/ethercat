@@ -134,12 +134,12 @@ class MasterDeviceUspace : public MasterDeviceBackend
                 ::close(sockfd);
                 sockfd = -1;
                 stringstream err;
-                err << "Failed to connect to master socket "
+                err << "Failed to connect to MainDevice socket "
                     << socketPath << ": " << strerror(savedErrno);
                 if (savedErrno == ENOENT || savedErrno == ECONNREFUSED) {
-                    err << "." << endl << "No userspace master is running.";
+                    err << "." << endl << "No userspace MainDevice is running.";
                     if (access("/dev/EtherCAT0", F_OK) == 0)
-                        err << " The kernel master is loaded: use its"
+                        err << " The kernel MainDevice is loaded: use its"
                             " ethercat tool.";
                     else
                         err << " Start one with: sudo " << binaryBaseName

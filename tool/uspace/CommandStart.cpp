@@ -40,7 +40,7 @@ extern string socketPath;
 /****************************************************************************/
 
 CommandStart::CommandStart():
-    Command("start", "Start a free-running userspace master (ec_master).")
+    Command("start", "Start a free-running userspace MainDevice (ec_master).")
 {
 }
 
@@ -61,7 +61,7 @@ string CommandStart::helpString(const string &binaryBaseName) const
         << endl
         << "The daemon runs until '" << binaryBaseName << " stop', or until"
         << endl
-        << "an application with its own master (LinuxCNC) takes over" << endl
+        << "an application with its own MainDevice (LinuxCNC) takes over" << endl
         << "the interface." << endl
         << endl
         << "Needs root. The IPC socket is made accessible to the group" << endl
@@ -178,12 +178,12 @@ void CommandStart::execute(const StringVector &cmdArgs)
         throwCommandException(err);
     }
     if (access("/dev/EtherCAT0", F_OK) == 0) {
-        err << "The kernel master is loaded (/dev/EtherCAT0)." << endl
+        err << "The kernel MainDevice is loaded (/dev/EtherCAT0)." << endl
             << "Stop it first: sudo systemctl stop ethercat";
         throwCommandException(err);
     }
     if (geteuid() != 0) {
-        err << "Starting a master needs root: sudo " << binaryBaseName
+        err << "Starting a MainDevice needs root: sudo " << binaryBaseName
             << " start";
         throwCommandException(err);
     }
@@ -246,7 +246,7 @@ void CommandStart::execute(const StringVector &cmdArgs)
     if (slaves < 0)
         cout << ", the bus scan is not done yet." << endl;
     else
-        cout << ", " << slaves << " slave(s)." << endl;
+        cout << ", " << slaves << " SubDevice(s)." << endl;
     cout << "It runs until LinuxCNC starts or 'sudo " << binaryBaseName
         << " stop'." << endl;
 }

@@ -52,7 +52,7 @@ string CommandCrc::helpString(const string &binaryBaseName) const
         << endl
         << "FWD - Forwarded RX Error Counter       0x308, 0x309, 0x30a, 0x30b"
         << endl
-        << "NXT - Next slave" << endl
+        << "NXT - Next SubDevice" << endl
         << endl;
 
     return str.str();

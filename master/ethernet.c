@@ -190,7 +190,7 @@ void ec_eoe_host_address(ec_slave_t *slave /**< EtherCAT slave */)
         return;
     }
 
-    EC_SLAVE_WARN(slave, "A host address is configured, but the slave has"
+    EC_SLAVE_WARN(slave, "A host address is configured, but the SubDevice has"
             " no EoE network device.\n");
 }
 

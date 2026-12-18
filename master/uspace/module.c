@@ -170,7 +170,7 @@ ec_master_t *ecrt_startup_master(unsigned int index,
 
 #if EC_MAX_NUM_DEVICES < 2
     if (backup_transport) {
-        ec_log(EC_LOG_ERR, "Backup transport given, but the master was built"
+        ec_log(EC_LOG_ERR, "Backup transport given, but the MainDevice was built"
                 " without redundancy support (configure --with-devices)\n");
         return NULL;
     }
@@ -178,7 +178,7 @@ ec_master_t *ecrt_startup_master(unsigned int index,
 
     master = malloc(sizeof(ec_master_t));
     if (!master) {
-        ec_log(EC_LOG_ERR, "Failed to allocate master context\n");
+        ec_log(EC_LOG_ERR, "Failed to allocate MainDevice context\n");
         return NULL;
     }
     memset(master, 0, sizeof(ec_master_t));
@@ -225,7 +225,7 @@ ec_master_t *ecrt_startup_master(unsigned int index,
             master->pal.backup_mac, debug_level,
             run_on_cpu < 0 ? 0xffffffff : (unsigned int)run_on_cpu);
     if (ret < 0) {
-        ec_log(EC_LOG_ERR, "Failed to initialize master: %d\n", ret);
+        ec_log(EC_LOG_ERR, "Failed to initialize MainDevice: %d\n", ret);
         goto out_close_backup;
     }
 
@@ -290,19 +290,19 @@ ec_master_t *ecrt_startup_master(unsigned int index,
                 /* No progress — bus empty or stalled */
                 EC_MASTER_WARN(master,
                         "Initial bus scan timed out after %u seconds"
-                        " without progress. %u slave(s) found so far."
+                        " without progress. %u SubDevice(s) found so far."
                         " Scan continues in background.\n",
                         EC_SCAN_PROGRESS_TIMEOUT, master->slave_count);
                 break;
             }
             /* Progress was made, keep waiting */
             EC_MASTER_DBG(master, 1,
-                    "Scan progress: %u slave(s) found so far,"
+                    "Scan progress: %u SubDevice(s) found so far,"
                     " resetting timeout.\n", master->slave_count);
             prev_progress = master->scan_progress;
         }
     }
-    EC_MASTER_DBG(master, 1, "Initial bus scan complete, %u slave(s) found.\n",
+    EC_MASTER_DBG(master, 1, "Initial bus scan complete, %u SubDevice(s) found.\n",
             master->slave_count);
 
     /* Register master in global registry for IPC dispatch. */
@@ -389,7 +389,7 @@ void ecrt_lib_cleanup(void)
 
     if (active_masters) {
         ec_log(EC_LOG_WARNING,
-                "ecrt_lib_cleanup() called with %u master(s) still active, releasing them\n",
+                "ecrt_lib_cleanup() called with %u MainDevice(s) still active, releasing them\n",
                 active_masters);
         /* pop_first() unregisters under lock; release_master_internal()
          * performs teardown without a redundant registry scan. */

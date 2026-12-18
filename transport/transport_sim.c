@@ -1148,7 +1148,7 @@ static int sim_bus_process_frame(sim_bus_t *bus, uint8_t *frame, size_t size)
 /* Bus-description file parser (registry path).
  *
  * A small line-based format naming the slaves to emulate. Keys apply to
- * the slave opened by the most recent "slave <pos>" line; numbers accept
+ * the slave opened by the most recent "SubDevice <pos>" line; numbers accept
  * decimal, 0x hex and 0-prefixed octal. Example:
  *
  *   # one CoE slave, 4 bytes out / 4 bytes in
@@ -1213,7 +1213,7 @@ static sim_bus_t *sim_bus_create_from_file(const char *path)
         if (strcmp(key, "slave") == 0) {
             unsigned long pos = strtoul(args, NULL, 0);
             if (pos >= SIM_MAX_SLAVES) {
-                fprintf(stderr, "sim: slave position %lu >= %d\n", pos,
+                fprintf(stderr, "sim: SubDevice position %lu >= %d\n", pos,
                         SIM_MAX_SLAVES);
                 goto err;
             }
@@ -1225,7 +1225,7 @@ static sim_bus_t *sim_bus_create_from_file(const char *path)
         }
 
         if (cur < 0) {
-            fprintf(stderr, "sim: '%s' before any 'slave' line\n", key);
+            fprintf(stderr, "sim: '%s' before any 'SubDevice' line\n", key);
             goto err;
         }
         id = &ids[cur];
@@ -1302,7 +1302,7 @@ badline:
     f = NULL;
 
     if (nslaves == 0) {
-        fprintf(stderr, "sim: no slaves defined in '%s'\n", path);
+        fprintf(stderr, "sim: no SubDevices defined in '%s'\n", path);
         return NULL;
     }
 
@@ -1315,8 +1315,8 @@ badline:
         if (sim_bus_od_set(bus, presets[i].pos, presets[i].index,
                     presets[i].subindex, presets[i].data,
                     presets[i].size) != 0) {
-            fprintf(stderr, "sim: failed to preset OD 0x%04X:%u on slave %u"
-                    " (needs a mailbox/CoE slave)\n", presets[i].index,
+            fprintf(stderr, "sim: failed to preset OD 0x%04X:%u on SubDevice %u"
+                    " (needs a mailbox/CoE SubDevice)\n", presets[i].index,
                     presets[i].subindex, presets[i].pos);
             sim_bus_destroy(bus);
             return NULL;
@@ -1621,7 +1621,7 @@ sim_bus_t *sim_bus_create(unsigned int nslaves,
                     > SIM_REG_SIZE
                 || (size_t) identities[i].sm3_phys + identities[i].sm3_len
                     > SIM_REG_SIZE) {
-            fprintf(stderr, "sim: slave %u mailbox/SM geometry exceeds"
+            fprintf(stderr, "sim: SubDevice %u mailbox/SM geometry exceeds"
                     " SIM_REG_SIZE\n", i);
             pthread_mutex_destroy(&bus->lock);
             free(bus);

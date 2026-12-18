@@ -30,8 +30,10 @@ using namespace std;
 
 /****************************************************************************/
 
-CommandMaster::CommandMaster():
-    Command("master", "Show master and Ethernet device information.")
+CommandMaster::CommandMaster(const string &name):
+    Command(name, name == "master"
+            ? "Same as maindevice (its old name)."
+            : "Show MainDevice and Ethernet device information.")
 {
 }
 
@@ -46,7 +48,7 @@ string CommandMaster::helpString(const string &binaryBaseName) const
         << getBriefDescription() << endl
         << endl
         << "Command-specific options:" << endl
-        << "  --master -m <indices>  Master indices. A comma-separated" << endl
+        << "  --master -m <indices>  MainDevice indices. A comma-separated" << endl
         << "                         list with ranges is supported." << endl
         << "                         Example: 1,4,5,7-9. Default: - (all)."
         << endl << endl
@@ -93,7 +95,7 @@ void CommandMaster::execute(const StringVector &args)
 
         cout << endl
             << "  Active: " << (data.active ? "yes" : "no") << endl
-            << "  Slaves: " << data.slave_count << endl
+            << "  SubDevices: " << data.slave_count << endl
             << "  Ethernet devices:" << endl;
 
         for (dev_idx = EC_DEVICE_MAIN; dev_idx < data.num_devices;
@@ -251,7 +253,7 @@ void CommandMaster::execute(const StringVector &args)
         cout << "  Distributed clocks:" << endl
             << "    Reference clock:   ";
         if (data.ref_clock != 0xffff) {
-            cout << "Slave " << dec << data.ref_clock;
+            cout << "SubDevice " << dec << data.ref_clock;
         } else {
             cout << "None";
         }

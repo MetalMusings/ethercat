@@ -31,7 +31,7 @@ using namespace std;
 /****************************************************************************/
 
 CommandSiiWrite::CommandSiiWrite():
-    Command("sii_write", "Write SII contents to a slave.")
+    Command("sii_write", "Write SII contents to a SubDevice.")
 {
 }
 
@@ -46,7 +46,7 @@ string CommandSiiWrite::helpString(const string &binaryBaseName) const
         << endl
         << getBriefDescription() << endl
         << endl
-        << "This command requires a single slave to be selected." << endl
+        << "This command requires a single SubDevice to be selected." << endl
         << endl
         << "The file contents are checked for validity and integrity." << endl
         << "These checks can be overridden with the --force option." << endl
@@ -58,8 +58,8 @@ string CommandSiiWrite::helpString(const string &binaryBaseName) const
         << endl
         << "Command-specific options:" << endl
         << "  --alias    -a <alias>" << endl
-        << "  --position -p <pos>    Slave selection. See the help of" << endl
-        << "                         the 'slaves' command." << endl
+        << "  --position -p <pos>    SubDevice selection. See the help of" << endl
+        << "                         the 'SubDevices' command." << endl
         << "  --force    -f          Override validity checks." << endl
         << endl
         << numericInfo();

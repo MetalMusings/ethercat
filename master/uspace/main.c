@@ -282,7 +282,7 @@ int main(int argc, char *argv[])
                 if (current_has_interface) {
                     if (master_count >= EC_MAX_MASTERS) {
                         fprintf(stderr,
-                                "Error: too many masters (max %d)\n",
+                                "Error: too many MainDevices (max %d)\n",
                                 EC_MAX_MASTERS);
                         return 1;
                     }
@@ -363,17 +363,17 @@ int main(int argc, char *argv[])
             case 'h':
                 fprintf(stdout, "Usage: %s [OPTIONS]\n\n", argv[0]);
                 fprintf(stdout,
-                        "Per-master options (each -i starts a new master):\n");
+                        "Per-master options (each -i starts a new MainDevice):\n");
                 fprintf(stdout,
                         "  -i, --interface <name>    Network interface"
-                        " (required, starts new master)\n");
+                        " (required, starts new MainDevice)\n");
                 fprintf(stdout,
                         "  -t, --transport <type>    Transport type"
                         " (default: raw)\n");
                 fprintf(stdout,
                         "  -b, --backup <name>       Backup interface\n");
                 fprintf(stdout,
-                        "  -c, --cpu <id>            Bind master threads"
+                        "  -c, --cpu <id>            Bind MainDevice threads"
                         " to CPU\n");
                 fprintf(stdout,
                         "  -q, --irq-cpu <id>        Pin the NIC IRQs to CPU"
@@ -387,7 +387,7 @@ int main(int argc, char *argv[])
                         "                            SCHED_FIFO priority"
                         " (PREEMPT_RT; above the cyclic\n"
                         "                            thread). Put back"
-                        " when the master stops\n");
+                        " when the MainDevice stops\n");
                 fprintf(stdout,
                         "  -d, --debug <level>       Set debug level"
                         " (default: 1)\n");
@@ -423,7 +423,7 @@ int main(int argc, char *argv[])
     /* Finalize last block */
     if (current_has_interface) {
         if (master_count >= EC_MAX_MASTERS) {
-            fprintf(stderr, "Error: too many masters (max %d)\n",
+            fprintf(stderr, "Error: too many MainDevices (max %d)\n",
                     EC_MAX_MASTERS);
             return 1;
         }
@@ -458,7 +458,7 @@ int main(int argc, char *argv[])
      * hold the bus for nobody (and -g would change the other's socket).
      * Checked before daemonizing, so that the message reaches the user. */
     if (socket_served(g_socket_path)) {
-        fprintf(stderr, "Error: another master serves the tool on %s; stop it"
+        fprintf(stderr, "Error: another MainDevice serves the tool on %s; stop it"
                 " first, or give this one another --socket\n", g_socket_path);
         return 1;
     }
@@ -486,7 +486,7 @@ int main(int argc, char *argv[])
         pid_t holder;
 
         if (lock_interface(configs[i].interface, &holder) < 0) {
-            main_log(EC_LOG_ERR, "%s is in use by another userspace master"
+            main_log(EC_LOG_ERR, "%s is in use by another userspace MainDevice"
                     " (pid %d)\n", configs[i].interface, (int)holder);
             ret = 1;
             goto out_cleanup_log;
@@ -547,7 +547,7 @@ int main(int argc, char *argv[])
 
     /* Start all masters (transports[] and backup_transports[] are already NULL) */
     for (i = 0; i < master_count; i++) {
-        main_log(EC_LOG_INFO, "Starting EtherCAT master %d on interface %s"
+        main_log(EC_LOG_INFO, "Starting EtherCAT MainDevice %d on interface %s"
                 " (transport: %s)\n",
                 i, configs[i].interface,
                 ec_transport_get_name(configs[i].transport));
@@ -556,7 +556,7 @@ int main(int argc, char *argv[])
         transports[i] = ec_transport_create(configs[i].transport,
                 configs[i].interface);
         if (!transports[i]) {
-            main_log(EC_LOG_ERR, "Failed to create transport for master %d\n", i);
+            main_log(EC_LOG_ERR, "Failed to create transport for MainDevice %d\n", i);
             goto out_release_masters;
         }
 
@@ -567,7 +567,7 @@ int main(int argc, char *argv[])
                     configs[i].backup);
             if (!backup_transports[i]) {
                 main_log(EC_LOG_ERR,
-                        "Failed to create backup transport for master %d\n", i);
+                        "Failed to create backup transport for MainDevice %d\n", i);
                 ec_transport_destroy(transports[i]);
                 transports[i] = NULL;
                 goto out_release_masters;
@@ -582,7 +582,7 @@ int main(int argc, char *argv[])
                 configs[i].cpu,
                 configs[i].irq_cpu);
         if (!masters[i]) {
-            main_log(EC_LOG_ERR, "Failed to start EtherCAT master %d\n", i);
+            main_log(EC_LOG_ERR, "Failed to start EtherCAT MainDevice %d\n", i);
             if (backup_transports[i]) {
                 ec_transport_destroy(backup_transports[i]);
                 backup_transports[i] = NULL;
@@ -593,14 +593,14 @@ int main(int argc, char *argv[])
         }
     }
 
-    main_log(EC_LOG_INFO, "EtherCAT master(s) started (%d total)\n",
+    main_log(EC_LOG_INFO, "EtherCAT MainDevice(s) started (%d total)\n",
             master_count);
 
     while (g_running) {
         pause();
     }
 
-    main_log(EC_LOG_INFO, "Shutting down EtherCAT master(s)\n");
+    main_log(EC_LOG_INFO, "Shutting down EtherCAT MainDevice(s)\n");
     ret = 0;
 
     i = master_count;
@@ -627,7 +627,7 @@ cleanup_masters:
     ecrt_lib_cleanup();
 
     if (!ret)
-        main_log(EC_LOG_INFO, "EtherCAT master(s) stopped\n");
+        main_log(EC_LOG_INFO, "EtherCAT MainDevice(s) stopped\n");
 
 out_cleanup_log:
     if (!g_foreground) {

@@ -441,7 +441,7 @@ static int xdp_prepare_program(ec_transport_xdp_t *xdp,
         return ret;
     }
     EC_INFO("XDP: program attached to %s; it stays there for the next"
-            " master (sudo ip link set dev %s xdp off removes it)\n",
+            " MainDevice (sudo ip link set dev %s xdp off removes it)\n",
             interface, interface);
     xdp->map_fd = map_fd;
     xdp->stamps_fd = stamps_fd;

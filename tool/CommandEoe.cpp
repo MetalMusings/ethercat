@@ -83,7 +83,7 @@ void CommandEoe::execute(const StringVector &args)
                 cout << "Master" << dec << *mi << endl;
             }
 
-            cout << indent << "Interface  Slave  State  "
+            cout << indent << "Interface  SubDevice  State  "
                 << "RxBytes  RxRate  "
                 << "TxBytes  TxRate  TxQueue"
                 << endl;

@@ -29,7 +29,7 @@ using namespace std;
 /****************************************************************************/
 
 CommandRegRead::CommandRegRead():
-    Command("reg_read", "Output a slave's register contents.")
+    Command("reg_read", "Output a SubDevice's register contents.")
 {
 }
 
@@ -44,7 +44,7 @@ string CommandRegRead::helpString(const string &binaryBaseName) const
         << endl
         << getBriefDescription() << endl
         << endl
-        << "This command requires a single slave to be selected." << endl
+        << "This command requires a single SubDevice to be selected." << endl
         << endl
         << "Arguments:" << endl
         << "  ADDRESS is the register address. Must" << endl
@@ -59,8 +59,8 @@ string CommandRegRead::helpString(const string &binaryBaseName) const
         << endl
         << "Command-specific options:" << endl
         << "  --alias    -a <alias>" << endl
-        << "  --position -p <pos>    Slave selection. See the help of" << endl
-        << "                         the 'slaves' command." << endl
+        << "  --position -p <pos>    SubDevice selection. See the help of" << endl
+        << "                         the 'SubDevices' command." << endl
         << "  --type     -t <type>   Data type (see above)." << endl
         << endl
         << numericInfo();

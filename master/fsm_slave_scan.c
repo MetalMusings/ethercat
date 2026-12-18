@@ -257,7 +257,7 @@ void ec_fsm_slave_scan_state_state(
     if (slave->current_state & EC_SLAVE_STATE_ACK_ERR) {
         char state_str[EC_STATE_STRING_SIZE];
         ec_state_string(slave->current_state, state_str, 0);
-        EC_SLAVE_WARN(slave, "Slave has state error bit set (%s)!\n",
+        EC_SLAVE_WARN(slave, "SubDevice has state error bit set (%s)!\n",
                 state_str);
     }
 
@@ -305,15 +305,15 @@ void ec_fsm_slave_scan_state_base(
 
     slave->base_fmmu_count = EC_READ_U8 (datagram->data + 4);
     if (slave->base_fmmu_count > EC_MAX_FMMUS) {
-        EC_SLAVE_WARN(slave, "Slave has more FMMUs (%u) than the master can"
+        EC_SLAVE_WARN(slave, "SubDevice has more FMMUs (%u) than the MainDevice can"
                 " handle (%u).\n", slave->base_fmmu_count, EC_MAX_FMMUS);
         slave->base_fmmu_count = EC_MAX_FMMUS;
     }
 
     slave->base_sync_count = EC_READ_U8(datagram->data + 5);
     if (slave->base_sync_count > EC_MAX_SYNC_MANAGERS) {
-        EC_SLAVE_WARN(slave, "Slave provides more sync managers (%u)"
-                " than the master can handle (%u).\n",
+        EC_SLAVE_WARN(slave, "SubDevice provides more sync managers (%u)"
+                " than the MainDevice can handle (%u).\n",
                 slave->base_sync_count, EC_MAX_SYNC_MANAGERS);
         slave->base_sync_count = EC_MAX_SYNC_MANAGERS;
     }
@@ -364,9 +364,9 @@ void ec_fsm_slave_scan_state_dc_cap(
 
     if (datagram->working_counter == 1) {
         slave->has_dc_system_time = 1;
-        EC_SLAVE_DBG(slave, 1, "Slave has the System Time register.\n");
+        EC_SLAVE_DBG(slave, 1, "SubDevice has the System Time register.\n");
     } else if (datagram->working_counter == 0) {
-        EC_SLAVE_DBG(slave, 1, "Slave has no System Time register; delay "
+        EC_SLAVE_DBG(slave, 1, "SubDevice has no System Time register; delay "
                 "measurement only.\n");
     } else {
         fsm->slave->error_flag = 1;
@@ -751,17 +751,17 @@ void ec_fsm_slave_scan_state_sii_data(ec_fsm_slave_scan_t *fsm
             if (slave->sii.mailbox_protocols & EC_MBOX_VOE)
                 _off += snprintf(_proto + _off, sizeof(_proto) - _off,
                         "%sVoE", _off ? ", " : "");
-            EC_SLAVE_DBG(slave, 1, "Slave announces to support %s.\n",
+            EC_SLAVE_DBG(slave, 1, "SubDevice announces to support %s.\n",
                     _proto);
         }
         if (slave->sii.mailbox_protocols & ~all) {
-            EC_SLAVE_DBG(slave, 1, "Slave announces to support unknown"
+            EC_SLAVE_DBG(slave, 1, "SubDevice announces to support unknown"
                     " mailbox protocols 0x%04X.\n",
                     slave->sii.mailbox_protocols & ~all);
         }
     }
     else {
-        EC_SLAVE_DBG(slave, 1, "Slave announces to support no mailbox"
+        EC_SLAVE_DBG(slave, 1, "SubDevice announces to support no mailbox"
                 " protocols.\n");
     }
 
@@ -945,7 +945,7 @@ void ec_fsm_slave_scan_enter_preop(
         if (slave->master->debug_level) {
             char str[EC_STATE_STRING_SIZE];
             ec_state_string(current_state, str, 0);
-            EC_SLAVE_DBG(slave, 0, "Slave is not in the state"
+            EC_SLAVE_DBG(slave, 0, "SubDevice is not in the state"
                     " to do mailbox com (%s), setting to PREOP.\n", str);
         }
 
@@ -1163,7 +1163,7 @@ void ec_fsm_slave_scan_state_mbox_drain_fetch(
     }
 
     EC_SLAVE_DBG(slave, 1, "Discarded a stale mailbox response"
-            " (type 0x%02X) left over from a previous master.\n",
+            " (type 0x%02X) left over from a previous MainDevice.\n",
             EC_READ_U8(datagram->data + 5) & 0x0F);
 
     // the slave may have queued more than one response

@@ -45,8 +45,8 @@ string CommandRescan::helpString(const string &binaryBaseName) const
         << endl
         << getBriefDescription() << endl
         << endl
-        << "Command a bus rescan. Gathered slave information will be" << endl
-        << "forgotten and slaves will be read in again." << endl
+        << "Command a bus rescan. Gathered SubDevice information will be" << endl
+        << "forgotten and SubDevices will be read in again." << endl
         << endl;
 
     return str.str();

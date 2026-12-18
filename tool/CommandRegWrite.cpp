@@ -31,7 +31,7 @@ using namespace std;
 /****************************************************************************/
 
 CommandRegWrite::CommandRegWrite():
-    Command("reg_write", "Write data to a slave's registers.")
+    Command("reg_write", "Write data to a SubDevice's registers.")
 {
 }
 
@@ -46,7 +46,7 @@ string CommandRegWrite::helpString(const string &binaryBaseName) const
         << endl
         << getBriefDescription() << endl
         << endl
-        << "This command requires a single slave to be selected." << endl
+        << "This command requires a single SubDevice to be selected." << endl
         << endl
         << "Arguments:" << endl
         << "  ADDRESS is the register address to write to." << endl
@@ -61,9 +61,9 @@ string CommandRegWrite::helpString(const string &binaryBaseName) const
         << endl
         << "Command-specific options:" << endl
         << "  --alias     -a <alias>" << endl
-        << "  --position  -p <pos>    Slave selection. See the help of"
+        << "  --position  -p <pos>    SubDevice selection. See the help of"
         << endl
-        << "                          the 'slaves' command." << endl
+        << "                          the 'SubDevices' command." << endl
         << "  --type      -t <type>   Data type (see above)." << endl
         << "  --emergency -e          Send as emergency request." << endl
         << endl

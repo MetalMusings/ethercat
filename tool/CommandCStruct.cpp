@@ -32,7 +32,7 @@ using namespace std;
 /****************************************************************************/
 
 CommandCStruct::CommandCStruct():
-    Command("cstruct", "Generate slave PDO information in C language.")
+    Command("cstruct", "Generate SubDevice PDO information in C language.")
 {
 }
 
@@ -52,8 +52,8 @@ string CommandCStruct::helpString(const string &binaryBaseName) const
         << endl
         << "Command-specific options:" << endl
         << "  --alias    -a <alias>" << endl
-        << "  --position -p <pos>    Slave selection. See the help of" << endl
-        << "                         the 'slaves' command." << endl
+        << "  --position -p <pos>    SubDevice selection. See the help of" << endl
+        << "                         the 'SubDevices' command." << endl
         << endl
         << numericInfo();
 
@@ -161,7 +161,7 @@ void CommandCStruct::generateSlaveCStruct(
     }
 
     cout
-        << "/* Master " << m.getIndex() << ", Slave " << slave.position;
+        << "/* MainDevice " << m.getIndex() << ", SubDevice " << slave.position;
     if (strlen(slave.order)) {
         cout << ", \"" << slave.order << "\"";
     }

@@ -32,7 +32,7 @@ using namespace std;
 /****************************************************************************/
 
 CommandFoeRead::CommandFoeRead():
-    FoeCommand("foe_read", "Read a file from a slave via FoE.")
+    FoeCommand("foe_read", "Read a file from a SubDevice via FoE.")
 {
 }
 
@@ -47,18 +47,18 @@ string CommandFoeRead::helpString(const string &binaryBaseName) const
         << endl
         << getBriefDescription() << endl
         << endl
-        << "This command requires a single slave to be selected." << endl
+        << "This command requires a single SubDevice to be selected." << endl
         << endl
         << "Arguments:" << endl
-        << "  SOURCEFILE is the name of the source file on the slave." << endl
+        << "  SOURCEFILE is the name of the source file on the SubDevice." << endl
         << endl
         << "Command-specific options:" << endl
         << "  --output-file -o <file>   Local target filename. If" << endl
         << "                            '-' (default), data are" << endl
         << "                            printed to stdout." << endl
         << "  --alias       -a <alias>  " << endl
-        << "  --position    -p <pos>    Slave selection. See the help" << endl
-        << "                            of the 'slaves' command." << endl
+        << "  --position    -p <pos>    SubDevice selection. See the help" << endl
+        << "                            of the 'SubDevices' command." << endl
         << endl
         << numericInfo();
 

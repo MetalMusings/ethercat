@@ -31,7 +31,7 @@ using namespace std;
 /****************************************************************************/
 
 CommandDebug::CommandDebug():
-    Command("debug", "Set the master's debug level.")
+    Command("debug", "Set the MainDevice's debug level.")
 {
 }
 

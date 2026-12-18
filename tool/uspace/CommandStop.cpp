@@ -36,7 +36,7 @@ extern string binaryBaseName;
 /****************************************************************************/
 
 CommandStop::CommandStop():
-    Command("stop", "Stop a free-running userspace master (ec_master).")
+    Command("stop", "Stop a free-running userspace MainDevice (ec_master).")
 {
 }
 
@@ -52,10 +52,10 @@ string CommandStop::helpString(const string &binaryBaseName) const
         << endl
         << "Stops every ec_master daemon and waits until it has released"
         << endl
-        << "its network interface. A master that runs inside an" << endl
+        << "its network interface. A MainDevice that runs inside an" << endl
         << "application (LinuxCNC) is left alone. It is not an error if"
         << endl
-        << "no master is running." << endl
+        << "no MainDevice is running." << endl
         << endl
         << "Needs root: sudo " << binaryBaseName << " stop" << endl;
 

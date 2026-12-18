@@ -54,7 +54,7 @@ void CommandVersion::execute(const StringVector &args)
         throwInvalidUsageException(err);
     }
 
-    cout << "IgH EtherCAT master " << EC_MASTER_VERSION << endl;
+    cout << "IgH EtherCAT MainDevice " << EC_MASTER_VERSION << endl;
 }
 
 /****************************************************************************/

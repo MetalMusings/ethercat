@@ -30,8 +30,10 @@ using namespace std;
 
 /****************************************************************************/
 
-CommandSlaves::CommandSlaves():
-    Command("slaves", "Display slaves on the bus.")
+CommandSlaves::CommandSlaves(const string &name):
+    Command(name, name == "slaves"
+            ? "Same as subdevices (its old name)."
+            : "Display SubDevices on the bus.")
 {
 }
 
@@ -45,7 +47,7 @@ string CommandSlaves::helpString(const string &binaryBaseName) const
         << endl
         << getBriefDescription() << endl
         << endl
-        << "If the --verbose option is not given, the slaves are" << endl
+        << "If the --verbose option is not given, the SubDevices are" << endl
         << "displayed one-per-line. Example:" << endl
         << endl
         << "1  5555:0  PREOP  +  EL3162 2C. Ana. Input 0-10V" << endl
@@ -58,38 +60,38 @@ string CommandSlaves::helpString(const string &binaryBaseName) const
         << "|  |    |  |         configuration failed." << endl
         << "|  |    |  \\- Current application-layer state." << endl
         << "|  |    \\- Decimal relative position to the last" << endl
-        << "|  |       slave with an alias address set." << endl
-        << "|  \\- Decimal alias address of this slave (if set)," << endl
-        << "|     otherwise of the last slave with an alias set," << endl
+        << "|  |       SubDevice with an alias address set." << endl
+        << "|  \\- Decimal alias address of this SubDevice (if set)," << endl
+        << "|     otherwise of the last SubDevice with an alias set," << endl
         << "|     or zero, if no alias was encountered up to this" << endl
         << "|     position." << endl
         << "\\- Absolute ring position in the bus." << endl
         << endl
         << "If the --verbose option is given, a detailed (multi-line)" << endl
-        << "description is output for each slave." << endl
+        << "description is output for each SubDevice." << endl
         << endl
-        << "Slave selection:" << endl
-        << "  Slaves for this and other commands can be selected with" << endl
+        << "SubDevice selection:" << endl
+        << "  SubDevices for this and other commands can be selected with" << endl
         << "  the --alias and --position parameters as follows:" << endl
         << endl
         << "  1) If neither the --alias nor the --position option" << endl
-        << "     is given, all slaves are selected." << endl
+        << "     is given, all SubDevices are selected." << endl
         << "  2) If only the --position option is given, it is" << endl
         << "     interpreted as an absolute ring position and" << endl
-        << "     a slave with this position is matched." << endl
-        << "  3) If only the --alias option is given, all slaves" << endl
+        << "     a SubDevice with this position is matched." << endl
+        << "  3) If only the --alias option is given, all SubDevices" << endl
         << "     with the given alias address and subsequent" << endl
-        << "     slaves before a slave with a different alias" << endl
-        << "     address match (use -p0 if only the slaves" << endl
+        << "     SubDevices before a SubDevice with a different alias" << endl
+        << "     address match (use -p0 if only the SubDevices" << endl
         << "     with the given alias are desired, see 4))." << endl
         << "  4) If both the --alias and the --position option are" << endl
         << "     given, the latter is interpreted as relative" << endl
-        << "     position behind any slave with the given alias." << endl
+        << "     position behind any SubDevice with the given alias." << endl
         << endl
         << "Command-specific options:" << endl
-        << "  --alias    -a <alias>  Slave alias (see above)." << endl
-        << "  --position -p <pos>    Slave position (see above)." << endl
-        << "  --verbose  -v          Show detailed slave information." << endl
+        << "  --alias    -a <alias>  SubDevice alias (see above)." << endl
+        << "  --position -p <pos>    SubDevice position (see above)." << endl
+        << "  --verbose  -v          Show detailed SubDevice information." << endl
         << endl
         << numericInfo();
 
@@ -236,8 +238,8 @@ void CommandSlaves::showSlaves(
     int i;
 
     for (si = slaves.begin(); si != slaves.end(); si++) {
-        cout << "=== Master " << dec << m.getIndex()
-            << ", Slave " << dec << si->position << " ===" << endl;
+        cout << "=== MainDevice " << dec << m.getIndex()
+            << ", SubDevice " << dec << si->position << " ===" << endl;
 
         if (si->alias)
             cout << "Alias: " << si->alias << endl;

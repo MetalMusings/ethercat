@@ -60,7 +60,7 @@ uint8_t *ec_slave_mbox_prepare_send(const ec_slave_t *slave, /**< slave */
     int ret;
 
     if (unlikely(!slave->sii.mailbox_protocols)) {
-        EC_SLAVE_ERR(slave, "Slave does not support mailbox"
+        EC_SLAVE_ERR(slave, "SubDevice does not support mailbox"
                 " communication!\n");
         return ERR_PTR(-EPROTONOSUPPORT);
     }

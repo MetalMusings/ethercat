@@ -55,7 +55,7 @@ string CommandDomains::helpString(const string &binaryBaseName) const
         << "counter sum. If the values are equal, all PDOs were" << endl
         << "exchanged during the last cycle." << endl
         << endl
-        << "If the --verbose option is given, the participating slave" << endl
+        << "If the --verbose option is given, the participating SubDevice" << endl
         << "configurations/FMMUs and the current process data are" << endl
         << "additionally displayed:" << endl
         << endl

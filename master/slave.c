@@ -183,7 +183,7 @@ void ec_slave_clear(ec_slave_t *slave /**< EtherCAT slave */)
             list_entry(slave->sdo_requests.next, ec_sdo_request_t, list);
         list_del_init(&request->list); // dequeue
         EC_SLAVE_WARN(slave, "Discarding SDO request,"
-                " slave about to be deleted.\n");
+                " SubDevice about to be deleted.\n");
         request->state = EC_INT_REQUEST_FAILURE;
     }
 
@@ -192,7 +192,7 @@ void ec_slave_clear(ec_slave_t *slave /**< EtherCAT slave */)
             list_entry(slave->reg_requests.next, ec_reg_request_t, list);
         list_del_init(&reg->list); // dequeue
         EC_SLAVE_WARN(slave, "Discarding register request,"
-                " slave about to be deleted.\n");
+                " SubDevice about to be deleted.\n");
         reg->state = EC_INT_REQUEST_FAILURE;
     }
 
@@ -201,7 +201,7 @@ void ec_slave_clear(ec_slave_t *slave /**< EtherCAT slave */)
             list_entry(slave->foe_requests.next, ec_foe_request_t, list);
         list_del_init(&request->list); // dequeue
         EC_SLAVE_WARN(slave, "Discarding FoE request,"
-                " slave about to be deleted.\n");
+                " SubDevice about to be deleted.\n");
         request->state = EC_INT_REQUEST_FAILURE;
     }
 
@@ -210,7 +210,7 @@ void ec_slave_clear(ec_slave_t *slave /**< EtherCAT slave */)
             list_entry(slave->soe_requests.next, ec_soe_request_t, list);
         list_del_init(&request->list); // dequeue
         EC_SLAVE_WARN(slave, "Discarding SoE request,"
-                " slave about to be deleted.\n");
+                " SubDevice about to be deleted.\n");
         request->state = EC_INT_REQUEST_FAILURE;
     }
 
@@ -220,7 +220,7 @@ void ec_slave_clear(ec_slave_t *slave /**< EtherCAT slave */)
             list_entry(slave->eoe_requests.next, ec_eoe_request_t, list);
         list_del_init(&request->list); // dequeue
         EC_SLAVE_WARN(slave, "Discarding EoE request,"
-                " slave about to be deleted.\n");
+                " SubDevice about to be deleted.\n");
         request->state = EC_INT_REQUEST_FAILURE;
     }
 #endif

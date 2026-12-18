@@ -119,9 +119,9 @@ void offerStart(char **argv, const string &command)
     stopKernel.push_back("ethercat");
     bool kernel = access("/dev/EtherCAT0", F_OK) == 0;
 
-    cerr << "No userspace master is running. To start one:" << endl;
+    cerr << "No userspace MainDevice is running. To start one:" << endl;
     if (kernel)
-        cerr << "  The kernel master is loaded (/dev/EtherCAT0). It is stopped"
+        cerr << "  The kernel MainDevice is loaded (/dev/EtherCAT0). It is stopped"
             << endl << "  first: it shares the network card, and may be in use"
             << " on purpose." << endl
             << "  sudo systemctl stop ethercat" << endl;
@@ -131,11 +131,11 @@ void offerStart(char **argv, const string &command)
         return;
 
     if (kernel && !runCommand(stopKernel)) {
-        cerr << "Could not stop the kernel master." << endl;
+        cerr << "Could not stop the kernel MainDevice." << endl;
         return;
     }
     if (!runCommand(startCmd)) {
-        cerr << "The master did not start." << endl;
+        cerr << "The MainDevice did not start." << endl;
         return;
     }
 

@@ -29,7 +29,7 @@ using namespace std;
 /****************************************************************************/
 
 CommandSoeWrite::CommandSoeWrite():
-    Command("soe_write", "Write an SoE IDN to a slave.")
+    Command("soe_write", "Write an SoE IDN to a SubDevice.")
 {
 }
 
@@ -46,7 +46,7 @@ string CommandSoeWrite::helpString(const string &binaryBaseName) const
         << endl
         << getBriefDescription() << endl
         << endl
-        << "This command requires a single slave to be selected." << endl
+        << "This command requires a single SubDevice to be selected." << endl
         << endl
         << "Arguments:" << endl
         << "  DRIVE    is the drive number (0 - 7). If omitted, 0 is assumed."
@@ -60,14 +60,14 @@ string CommandSoeWrite::helpString(const string &binaryBaseName) const
         << "  VALUE    is the value to write (see below)." << endl
 		<< endl
         << "The VALUE argument is interpreted as the given data type" << endl
-		<< "(--type is mandatory) and written to the selected slave." << endl
+		<< "(--type is mandatory) and written to the selected SubDevice." << endl
         << endl
 		<< typeInfo()
         << endl
         << "Command-specific options:" << endl
         << "  --alias    -a <alias>" << endl
-        << "  --position -p <pos>    Slave selection. See the help of" << endl
-        << "                         the 'slaves' command." << endl
+        << "  --position -p <pos>    SubDevice selection. See the help of" << endl
+        << "                         the 'SubDevices' command." << endl
         << "  --type     -t <type>   Data type (see above)." << endl
         << endl
         << numericInfo();

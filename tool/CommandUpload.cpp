@@ -29,7 +29,7 @@ using namespace std;
 /****************************************************************************/
 
 CommandUpload::CommandUpload():
-    SdoCommand("upload", "Read an SDO entry from a slave.")
+    SdoCommand("upload", "Read an SDO entry from a SubDevice.")
 {
 }
 
@@ -44,11 +44,11 @@ string CommandUpload::helpString(const string &binaryBaseName) const
         << endl
         << getBriefDescription() << endl
         << endl
-        << "This command requires a single slave to be selected." << endl
+        << "This command requires a single SubDevice to be selected." << endl
         << endl
         << "The data type of the SDO entry is taken from the SDO" << endl
         << "dictionary by default. It can be overridden with the" << endl
-        << "--type option. If the slave does not support the SDO" << endl
+        << "--type option. If the SubDevice does not support the SDO" << endl
         << "information service or the SDO is not in the dictionary," << endl
         << "the --type option is mandatory."  << endl
         << endl
@@ -62,8 +62,8 @@ string CommandUpload::helpString(const string &binaryBaseName) const
         << endl
         << "Command-specific options:" << endl
         << "  --alias    -a <alias>" << endl
-        << "  --position -p <pos>    Slave selection. See the help of" << endl
-        << "                         the 'slaves' command." << endl
+        << "  --position -p <pos>    SubDevice selection. See the help of" << endl
+        << "                         the 'SubDevices' command." << endl
         << "  --type     -t <type>   SDO entry data type (see above)." << endl
         << endl
         << numericInfo();

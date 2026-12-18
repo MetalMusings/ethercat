@@ -35,7 +35,7 @@ using namespace std;
 /****************************************************************************/
 
 CommandConfig::CommandConfig():
-    Command("config", "Show slave configurations.")
+    Command("config", "Show SubDevice configurations.")
 {
 }
 
@@ -49,18 +49,18 @@ string CommandConfig::helpString(const string &binaryBaseName) const
         << endl
         << getBriefDescription() << endl
         << endl
-        << "Without the --verbose option, slave configurations are" << endl
+        << "Without the --verbose option, SubDevice configurations are" << endl
         << "output one-per-line. Example:" << endl
         << endl
         << "1001:0  0x0000003b/0x02010000  3  OP" << endl
         << "|       |                      |  |" << endl
         << "|       |                      |  \\- Application-layer" << endl
         << "|       |                      |     state of the attached" << endl
-        << "|       |                      |     slave, or '-', if no" << endl
-        << "|       |                      |     slave is attached." << endl
+        << "|       |                      |     SubDevice, or '-', if no" << endl
+        << "|       |                      |     SubDevice is attached." << endl
         << "|       |                      \\- Absolute decimal ring" << endl
         << "|       |                         position of the attached" << endl
-        << "|       |                         slave, or '-' if none" << endl
+        << "|       |                         SubDevice, or '-' if none" << endl
         << "|       |                         attached." << endl
         << "|       \\- Expected vendor ID and product code (both" << endl
         << "|          hexadecimal)." << endl
@@ -70,14 +70,14 @@ string CommandConfig::helpString(const string &binaryBaseName) const
         << "SDOs are output in addition." << endl
         << endl
         << "Configuration selection:" << endl
-        << "  Slave configurations can be selected with" << endl
+        << "  SubDevice configurations can be selected with" << endl
         << "  the --alias and --position parameters as follows:" << endl
         << endl
         << "  1) If neither the --alias nor the --position option" << endl
-        << "     is given, all slave configurations are displayed." << endl
+        << "     is given, all SubDevice configurations are displayed." << endl
         << "  2) If only the --position option is given, an alias" << endl
         << "     of zero is assumed (see 4))." << endl
-        << "  3) If only the --alias option is given, all slave" << endl
+        << "  3) If only the --alias option is given, all SubDevice" << endl
         << "     configurations with the given alias address" << endl
         << "     are displayed." << endl
         << "  4) If both the --alias and the --position option are" << endl
@@ -167,7 +167,7 @@ void CommandConfig::showDetailedConfigs(
             << setw(8) << configIter->vendor_id << endl << indent
             << "Product code: 0x"
             << setw(8) << configIter->product_code << endl << indent
-            << "Attached slave: ";
+            << "Attached SubDevice: ";
 
         if (configIter->slave_position != -1) {
             m.getSlave(&slave, configIter->slave_position);

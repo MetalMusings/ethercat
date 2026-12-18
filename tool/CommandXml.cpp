@@ -30,7 +30,7 @@ using namespace std;
 /****************************************************************************/
 
 CommandXml::CommandXml():
-    Command("xml", "Generate slave information XML.")
+    Command("xml", "Generate SubDevice information XML.")
 {
 }
 
@@ -46,13 +46,13 @@ string CommandXml::helpString(const string &binaryBaseName) const
         << endl
         << "Note that the PDO information can either originate" << endl
         << "from the SII or from the CoE communication area. For" << endl
-        << "slaves, that support configuring PDO assignment and" << endl
+        << "SubDevices, that support configuring PDO assignment and" << endl
         << "mapping, the output depends on the last configuration." << endl
         << endl
         << "Command-specific options:" << endl
         << "  --alias    -a <alias>" << endl
-        << "  --position -p <pos>    Slave selection. See the help of" << endl
-        << "                         the 'slaves' command." << endl
+        << "  --position -p <pos>    SubDevice selection. See the help of" << endl
+        << "                         the 'SubDevices' command." << endl
         << endl
         << numericInfo();
 
@@ -110,7 +110,7 @@ void CommandXml::generateSlaveXml(
 
     cout
         << in << "<EtherCATInfo>" << endl
-        << in << "  <!-- Slave " << dec << slave.position << " -->" << endl
+        << in << "  <!-- SubDevice " << dec << slave.position << " -->" << endl
         << in << "  <Vendor>" << endl
         << in << "    <Id>" << slave.vendor_id << "</Id>" << endl
         << in << "  </Vendor>" << endl

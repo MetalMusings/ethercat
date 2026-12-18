@@ -331,7 +331,7 @@ void ec_fsm_change_state_status(ec_fsm_change_t *fsm
         slave->error_flag = 1;
         ec_state_string(fsm->requested_state, req_state, 0);
 
-        EC_SLAVE_ERR(slave, "Failed to set %s state, slave refused state"
+        EC_SLAVE_ERR(slave, "Failed to set %s state, SubDevice refused state"
                 " change (%s).\n", req_state, cur_state);
 
         ec_fsm_change_state_start_code(fsm);
@@ -402,10 +402,10 @@ const ec_code_msg_t al_status_messages[] = {
     {0x001D, "Invalid output configuration"},
     {0x001E, "Invalid input configuration"},
     {0x001F, "Invalid watchdog configuration"},
-    {0x0020, "Slave needs cold start"},
-    {0x0021, "Slave needs INIT"},
-    {0x0022, "Slave needs PREOP"},
-    {0x0023, "Slave needs SAFEOP"},
+    {0x0020, "SubDevice needs cold start"},
+    {0x0021, "SubDevice needs INIT"},
+    {0x0022, "SubDevice needs PREOP"},
+    {0x0023, "SubDevice needs SAFEOP"},
     {0x0024, "Invalid Input Mapping"},
     {0x0025, "Invalid Output Mapping"},
     {0x0026, "Inconsistent Settings"},
@@ -432,7 +432,7 @@ const ec_code_msg_t al_status_messages[] = {
     {0x004F, "MBX_VOE"},
     {0x0050, "EEPROM No Access"},
     {0x0051, "EEPROM Error"},
-    {0x0060, "Slave Restarted Locally"},
+    {0x0060, "SubDevice Restarted Locally"},
     {0xffff, NULL}
 };
 

@@ -257,7 +257,7 @@ void ec_fsm_soe_read_start(
             request->drive_no);
 
     if (!(slave->sii.mailbox_protocols & EC_MBOX_SOE)) {
-        EC_SLAVE_ERR(slave, "Slave does not support SoE!\n");
+        EC_SLAVE_ERR(slave, "SubDevice does not support SoE!\n");
         fsm->state = ec_fsm_soe_error;
         ec_fsm_soe_print_error(fsm);
         return;
@@ -581,7 +581,7 @@ void ec_fsm_soe_write_start(
             req->idn, req->drive_no, req->data_size);
 
     if (!(slave->sii.mailbox_protocols & EC_MBOX_SOE)) {
-        EC_SLAVE_ERR(slave, "Slave does not support SoE!\n");
+        EC_SLAVE_ERR(slave, "SubDevice does not support SoE!\n");
         fsm->state = ec_fsm_soe_error;
         ec_fsm_soe_print_error(fsm);
         return;

@@ -29,7 +29,7 @@ using namespace std;
 /****************************************************************************/
 
 CommandSiiRead::CommandSiiRead():
-    Command("sii_read", "Output a slave's SII contents.")
+    Command("sii_read", "Output a SubDevice's SII contents.")
 {
 }
 
@@ -43,7 +43,7 @@ string CommandSiiRead::helpString(const string &binaryBaseName) const
         << endl
         << getBriefDescription() << endl
         << endl
-        << "This command requires a single slave to be selected." << endl
+        << "This command requires a single SubDevice to be selected." << endl
         << endl
         << "Without the --verbose option, binary SII contents are" << endl
         << "output." << endl
@@ -54,8 +54,8 @@ string CommandSiiRead::helpString(const string &binaryBaseName) const
         << endl
         << "Command-specific options:" << endl
         << "  --alias    -a <alias>" << endl
-        << "  --position -p <pos>    Slave selection. See the help of" << endl
-        << "                         the 'slaves' command." << endl
+        << "  --position -p <pos>    SubDevice selection. See the help of" << endl
+        << "                         the 'SubDevices' command." << endl
         << "  --verbose  -v          Output textual data with" << endl
         << "                         category names." << endl
         << endl

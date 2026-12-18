@@ -30,7 +30,7 @@ class CommandMaster:
     public Command
 {
     public:
-        CommandMaster();
+        CommandMaster(const string &name = "maindevice");
 
         string helpString(const string &) const;
         void execute(const StringVector &);

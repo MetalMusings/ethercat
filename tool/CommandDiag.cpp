@@ -49,7 +49,7 @@ using namespace std;
 /****************************************************************************/
 
 CommandDiag::CommandDiag():
-    Command("diag", "Show the diagnosis history of a slave.")
+    Command("diag", "Show the diagnosis history of a SubDevice.")
 {
 }
 
@@ -64,13 +64,13 @@ string CommandDiag::helpString(const string &binaryBaseName) const
         << getBriefDescription() << endl
         << endl
         << "Reads the ETG.1020 diagnosis history (object 0x10F3) of a" << endl
-        << "slave and prints the stored messages, oldest first. Slaves" << endl
+        << "SubDevice and prints the stored messages, oldest first. SubDevices" << endl
         << "that report diagnosis messages as CoE emergencies with a" << endl
         << "generic error code carry the message identity in the text" << endl
         << "ID, so this is usually the only way to find out what an" << endl
         << "emergency actually meant." << endl
         << endl
-        << "Timestamps are as reported by the slave, typically its" << endl
+        << "Timestamps are as reported by the SubDevice, typically its" << endl
         << "local time since power-on." << endl
         << endl
         << "If ESIFILE is given, it is scanned for <DiagMessage>" << endl
@@ -80,16 +80,16 @@ string CommandDiag::helpString(const string &binaryBaseName) const
         << "Placeholders in the text are left as they are, with the" << endl
         << "decoded parameters printed after it." << endl
         << endl
-        << "This command requires a single slave to be selected." << endl
+        << "This command requires a single SubDevice to be selected." << endl
         << endl
         << "Arguments:" << endl
-        << "  ESIFILE  is the path of the slave's ESI/XML device" << endl
+        << "  ESIFILE  is the path of the SubDevice's ESI/XML device" << endl
         << "           description, used to resolve text IDs." << endl
         << endl
         << "Command-specific options:" << endl
         << "  --alias    -a <alias>" << endl
-        << "  --position -p <pos>    Slave selection. See the help of" << endl
-        << "                         the 'slaves' command." << endl
+        << "  --position -p <pos>    SubDevice selection. See the help of" << endl
+        << "                         the 'SubDevices' command." << endl
         << endl
         << numericInfo();
 
@@ -372,7 +372,7 @@ void CommandDiag::execute(const StringVector &args)
         maxMessages = readSubIndexU8(m, slavePosition, DIAG_SUB_MAX_MESSAGES);
         newest = readSubIndexU8(m, slavePosition, DIAG_SUB_NEWEST);
     } catch (MasterDeviceException &) {
-        err << "Slave does not provide a diagnosis history (0x10F3).";
+        err << "SubDevice does not provide a diagnosis history (0x10F3).";
         throwCommandException(err);
     }
 

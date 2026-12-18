@@ -287,8 +287,8 @@ void Command::throwSingleSlaveRequired(unsigned int size) const
 {
     stringstream err;
 
-    err << "The slave selection matches " << size << " slaves. '"
-        << name << "' requires a single slave.";
+    err << "The SubDevice selection matches " << size << " SubDevices. '"
+        << name << "' requires a single SubDevice.";
 
     throwInvalidUsageException(err);
 }
@@ -306,11 +306,11 @@ Command::MasterIndexList Command::getMasterIndices() const
         throw; /* main() may offer to start a master */
     } catch (MasterDeviceException &e) {
         stringstream err;
-        err << "Failed to obtain number of masters: " << e.what();
+        err << "Failed to obtain number of MainDevices: " << e.what();
         throwCommandException(err);
     } catch (runtime_error &e) {
         stringstream err;
-        err << "Invalid master argument '" << masters << "': " << e.what();
+        err << "Invalid MainDevice argument '" << masters << "': " << e.what();
         throwInvalidUsageException(err);
     }
 
@@ -325,7 +325,7 @@ unsigned int Command::getSingleMasterIndex() const
 
     if (masterIndices.size() != 1) {
         stringstream err;
-        err << getName() << " requires to select a single master!";
+        err << getName() << " requires to select a single MainDevice!";
         throwInvalidUsageException(err);
     }
 

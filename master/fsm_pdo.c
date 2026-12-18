@@ -462,7 +462,7 @@ void ec_fsm_pdo_conf_action_next_sync(
         if (!(fsm->sync = ec_slave_get_sync(fsm->slave, fsm->sync_index))) {
             if (!list_empty(&fsm->pdos.list))
                 EC_SLAVE_WARN(fsm->slave, "PDOs configured for SM%u,"
-                        " but slave does not provide the"
+                        " but SubDevice does not provide the"
                         " sync manager information!\n",
                         fsm->sync_index);
             continue;
@@ -565,7 +565,7 @@ void ec_fsm_pdo_conf_action_check_mapping(
         return;
     }
     else if (!ec_pdo_equal_entries(fsm->pdo, &fsm->slave_pdo)) {
-        EC_SLAVE_WARN(fsm->slave, "Slave does not support"
+        EC_SLAVE_WARN(fsm->slave, "SubDevice does not support"
                 " changing the PDO mapping!\n");
         {
             char _cur[256], _new[256];
@@ -662,7 +662,7 @@ void ec_fsm_pdo_conf_action_check_assignment(
         return;
     }
     else if (!ec_pdo_list_equal(&fsm->sync->pdos, &fsm->pdos)) {
-        EC_SLAVE_WARN(fsm->slave, "Slave does not support assigning PDOs!\n");
+        EC_SLAVE_WARN(fsm->slave, "SubDevice does not support assigning PDOs!\n");
         EC_SLAVE_WARN(fsm->slave, ""); ec_fsm_pdo_print(fsm);
     }
 

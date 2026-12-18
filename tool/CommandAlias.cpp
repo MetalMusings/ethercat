@@ -49,15 +49,15 @@ string CommandAlias::helpString(const string &binaryBaseName) const
         << "  ALIAS must be an unsigned 16 bit number. Zero means" << endl
         << "        removing an alias address." << endl
         << endl
-        << "If multiple slaves are selected, the --force option" << endl
+        << "If multiple SubDevices are selected, the --force option" << endl
         << "is required." << endl
         << endl
         << "Command-specific options:" << endl
         << "  --alias    -a <alias>" << endl
-        << "  --position -p <pos>    Slave selection. See the help of" << endl
-        << "                         the 'slaves' command." << endl
+        << "  --position -p <pos>    SubDevice selection. See the help of" << endl
+        << "                         the 'SubDevices' command." << endl
         << "  --force    -f          Acknowledge writing aliases of" << endl
-        << "                         multiple slaves." << endl
+        << "                         multiple SubDevices." << endl
         << endl
         << numericInfo();
 
@@ -97,13 +97,13 @@ void CommandAlias::execute(const StringVector &args)
 
     if (slaves.size() > 1 && !getForce()) {
         err << "This will write the alias addresses of "
-            << slaves.size() << " slaves to " << alias
+            << slaves.size() << " SubDevices to " << alias
             << "! Please specify --force to proceed.";
         throwCommandException(err);
     }
 
     if (!slaves.size() && getVerbosity() != Quiet) {
-        cerr << "Warning: Selection matches no slaves!" << endl;
+        cerr << "Warning: Selection matches no SubDevices!" << endl;
     }
 
     for (si = slaves.begin(); si != slaves.end(); si++) {

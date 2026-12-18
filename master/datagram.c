@@ -576,7 +576,7 @@ void ec_datagram_wc_error_str(
     if (datagram->working_counter == 0) {
         snprintf(buf, len, "No response.");
     } else if (datagram->working_counter > 1) {
-        snprintf(buf, len, "%u slaves responded!", datagram->working_counter);
+        snprintf(buf, len, "%u SubDevices responded!", datagram->working_counter);
     } else {
         snprintf(buf, len, "Success.");
     }

@@ -171,10 +171,10 @@ void CommandGraph::execute(const StringVector &args)
         << "    node [fontname=\"Helvetica\"]" << endl
         << "    edge [fontname=\"Helvetica\",fontsize=\"10\"]" << endl
         << endl
-        << "    master [label=\"EtherCAT\\nMaster\"]" << endl;
+        << "    MainDevice [label=\"EtherCAT\\nMaster\"]" << endl;
 
     if (slaves.size()) {
-        cout << "    master -- slave0";
+        cout << "    MainDevice -- slave0";
         mi = portMedia.find(slaves.front().ports[0].desc);
         if (mi != portMedia.end())
             cout << "[label=\"" << mi->second << "\"]";
@@ -192,7 +192,7 @@ void CommandGraph::execute(const StringVector &args)
             pos = 0;
         }
 
-        cout << "    slave" << si->position << " [shape=\"box\""
+        cout << "    SubDevice" << si->position << " [shape=\"box\""
             << ",label=\"" << si->position
             << " / " << alias << ":" << pos;
         if (string(si->order).size())
@@ -226,13 +226,13 @@ void CommandGraph::execute(const StringVector &args)
             }
 
             if (next_pos >= slaves.size()) {
-                cerr << "Invalid next slave pointer." << endl;
+                cerr << "Invalid next SubDevice pointer." << endl;
                 continue;
             }
 
             ec_ioctl_slave_t *next = &slaves[next_pos];
 
-            cout << "    slave" << si->position << " -- "
+            cout << "    SubDevice" << si->position << " -- "
                 << "slave" << next_pos << " [taillabel=\"" << port;
 
             if (info == DC && si->dc_supported) {

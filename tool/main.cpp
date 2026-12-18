@@ -120,13 +120,14 @@ string usage()
 
     str << endl
         << "Global options:" << endl
-        << "  --master  -m <master>  Comma separated list of masters" << endl
-        << "                         to select, ranges are allowed." << endl
+        << "  --maindevice -m <n>    Comma separated list of MainDevices" << endl
+        << "                         to select, ranges are allowed" << endl
+        << "                         (--master is its old name)." << endl
         << "                         Examples: '1,3', '5-7,9', '-3'." << endl
         << "                         Default: '-' (all)."
         << endl
 #ifdef EC_USPACE_MASTER
-        << "  --socket  -S <path>    Unix socket path for userspace master." << endl
+        << "  --socket  -S <path>    Unix socket path for userspace MainDevice." << endl
         << "                         Env: EC_SOCKET_PATH" << endl
         << "                         Default: " EC_IPC_DEFAULT_SOCKET_PATH
         << endl
@@ -155,6 +156,7 @@ void getOptions(int argc, char **argv)
 
     static struct option longOptions[] = {
         //name,         has_arg,           flag, val
+        {"maindevice",  required_argument, NULL, 'm'},
         {"master",      required_argument, NULL, 'm'},
         {"alias",       required_argument, NULL, 'a'},
         {"position",    required_argument, NULL, 'p'},
@@ -318,7 +320,8 @@ int main(int argc, char **argv)
 #ifdef EC_EOE
     commandList.push_back(new CommandIp());
 #endif
-    commandList.push_back(new CommandMaster());
+    commandList.push_back(new CommandMaster());          // maindevice
+    commandList.push_back(new CommandMaster("master"));
     commandList.push_back(new CommandPdos());
     commandList.push_back(new CommandRegRead());
     commandList.push_back(new CommandRegWrite());
@@ -329,7 +332,8 @@ int main(int argc, char **argv)
     commandList.push_back(new CommandSdos());
     commandList.push_back(new CommandSiiRead());
     commandList.push_back(new CommandSiiWrite());
-    commandList.push_back(new CommandSlaves());
+    commandList.push_back(new CommandSlaves());          // subdevices
+    commandList.push_back(new CommandSlaves("slaves"));
     commandList.push_back(new CommandSoeRead());
     commandList.push_back(new CommandSoeWrite());
 #ifdef EC_USPACE_MASTER

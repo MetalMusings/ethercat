@@ -313,7 +313,7 @@ void ec_fsm_foe_write_start(
 
     if (!(slave->sii.mailbox_protocols & EC_MBOX_FOE)) {
         ec_foe_set_tx_error(fsm, FOE_MBOX_PROT_ERROR);
-        EC_SLAVE_ERR(slave, "Slave does not support FoE!\n");
+        EC_SLAVE_ERR(slave, "SubDevice does not support FoE!\n");
         return;
     }
 
@@ -436,7 +436,7 @@ void ec_fsm_foe_state_ack_read(
         // slave not ready
         if (ec_foe_prepare_data_send(fsm, datagram)) {
             ec_foe_set_tx_error(fsm, FOE_PROT_ERROR);
-            EC_SLAVE_ERR(slave, "Slave is busy.\n");
+            EC_SLAVE_ERR(slave, "SubDevice is busy.\n");
             return;
         }
         fsm->state = ec_fsm_foe_state_data_sent;
@@ -662,7 +662,7 @@ void ec_fsm_foe_read_start(
 
     if (!(slave->sii.mailbox_protocols & EC_MBOX_FOE)) {
         ec_foe_set_tx_error(fsm, FOE_MBOX_PROT_ERROR);
-        EC_SLAVE_ERR(slave, "Slave does not support FoE!\n");
+        EC_SLAVE_ERR(slave, "SubDevice does not support FoE!\n");
         return;
     }
 

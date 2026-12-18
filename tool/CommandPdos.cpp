@@ -57,7 +57,7 @@ string CommandPdos::helpString(const string &binaryBaseName) const
         << endl
         << "2) Assigned PDOs - PDO direction, hexadecimal index and" << endl
         << "   the PDO name, if available. Note that a 'Tx' and 'Rx'" << endl
-        << "   are seen from the slave's point of view. Example:" << endl
+        << "   are seen from the SubDevice's point of view. Example:" << endl
         << endl
         << "   TxPDO 0x1a00 \"Channel1\"" << endl
         << endl
@@ -72,12 +72,12 @@ string CommandPdos::helpString(const string &binaryBaseName) const
         << "CoE communication area." << endl
         << endl
         << "The \"etherlab\" skin outputs a template configuration" << endl
-        << "for EtherLab's generic EtherCAT slave block." << endl
+        << "for EtherLab's generic EtherCAT SubDevice block." << endl
         << endl
         << "Command-specific options:" << endl
         << "  --alias    -a <alias>" << endl
-        << "  --position -p <pos>    Slave selection. See the help of" << endl
-        << "                         the 'slaves' command." << endl
+        << "  --position -p <pos>    SubDevice selection. See the help of" << endl
+        << "                         the 'SubDevices' command." << endl
         << "  --skin     -s <skin>   Choose output skin. Possible values are"
         << endl
         << "                         \"default\" and \"etherlab\"." << endl
@@ -153,8 +153,8 @@ void CommandPdos::listSlavePdos(
     unsigned int i, j, k;
 
     if (showHeader && slave.sync_count)
-        cout << "=== Master " << m.getIndex()
-            << ", Slave " << slave.position << " ===" << endl;
+        cout << "=== MainDevice " << m.getIndex()
+            << ", SubDevice " << slave.position << " ===" << endl;
 
     for (i = 0; i < slave.sync_count; i++) {
         m.getSync(&sync, slave.position, i);
@@ -211,15 +211,15 @@ void CommandPdos::etherlabConfig(
     unsigned int i, j, k;
 
     cout << "%" << endl
-        << "% Master " << m.getIndex() << ", Slave " << slave.position;
+        << "% MainDevice " << m.getIndex() << ", SubDevice " << slave.position;
     if (strlen(slave.order)) {
         cout << ", \"" << slave.order << "\"";
     }
     cout << endl
         << "%" << endl
-        << "function rv = slave" << slave.position << "()" << endl << endl;
+        << "function rv = SubDevice" << slave.position << "()" << endl << endl;
 
-    cout << "% Slave configuration" << endl << endl;
+    cout << "% SubDevice configuration" << endl << endl;
 
     cout << "rv.SlaveConfig.vendor = " << slave.vendor_id << ";" << endl
         << "rv.SlaveConfig.product = hex2dec('"

@@ -491,7 +491,7 @@ void ec_master_clear_slaves(ec_master_t *master)
             list_entry(master->sii_requests.next,
                     ec_sii_write_request_t, list);
         list_del_init(&request->list); // dequeue
-        EC_MASTER_WARN(master, "Discarding SII request, slave %u about"
+        EC_MASTER_WARN(master, "Discarding SII request, SubDevice %u about"
                 " to be deleted.\n", request->slave->ring_position);
         request->state = EC_INT_REQUEST_FAILURE;
         ec_wq_wake_all(&master->request_queue);
@@ -591,7 +591,7 @@ int ec_master_thread_start(
     master->thread = ec_thread_run(thread_func, master, "%s", name);
     if (IS_ERR(master->thread)) {
         int err = (int) PTR_ERR(master->thread);
-        EC_MASTER_ERR(master, "Failed to start master thread (error %i)!\n",
+        EC_MASTER_ERR(master, "Failed to start MainDevice thread (error %i)!\n",
                 err);
         master->thread = NULL;
         return err;
@@ -617,11 +617,11 @@ void ec_master_thread_stop(
         return;
     }
 
-    EC_MASTER_DBG(master, 1, "Stopping master thread.\n");
+    EC_MASTER_DBG(master, 1, "Stopping MainDevice thread.\n");
 
     ec_thread_stop(master->thread);
     master->thread = NULL;
-    EC_MASTER_INFO(master, "Master thread exited.\n");
+    EC_MASTER_INFO(master, "MainDevice thread exited.\n");
 
     if (master->fsm_datagram.state != EC_DATAGRAM_SENT) {
         return;
@@ -717,12 +717,12 @@ int ec_master_enter_operation_phase(
         ret = ec_wq_wait_interruptible(master->config_queue,
                     !master->config_busy);
         if (ret) {
-            EC_MASTER_INFO(master, "Finishing slave configuration"
+            EC_MASTER_INFO(master, "Finishing SubDevice configuration"
                     " interrupted by signal.\n");
             goto out_return;
         }
 
-        EC_MASTER_DBG(master, 1, "Waiting for pending slave"
+        EC_MASTER_DBG(master, 1, "Waiting for pending SubDevice"
                 " configuration returned.\n");
     } else {
         ec_sem_up(&master->config_sem);
@@ -739,13 +739,13 @@ int ec_master_enter_operation_phase(
         ret = ec_wq_wait_interruptible(master->scan_queue,
                 !master->scan_busy);
         if (ret) {
-            EC_MASTER_INFO(master, "Waiting for slave scan"
+            EC_MASTER_INFO(master, "Waiting for SubDevice scan"
                     " interrupted by signal.\n");
             goto out_allow;
         }
 
         EC_MASTER_DBG(master, 1, "Waiting for pending"
-                " slave scan returned.\n");
+                " SubDevice scan returned.\n");
     }
 
     // set states for all slaves
@@ -1435,7 +1435,7 @@ void ec_master_exec_slave_fsms(
 
     list_for_each_entry_safe(fsm, next, &master->fsm_exec_list, list) {
         if (!fsm->datagram) {
-            EC_MASTER_WARN(master, "Slave %u FSM has zero datagram."
+            EC_MASTER_WARN(master, "SubDevice %u FSM has zero datagram."
                     "This is a bug!\n", fsm->slave->ring_position);
             list_del_init(&fsm->list);
             master->fsm_exec_count--;
@@ -1454,12 +1454,12 @@ void ec_master_exec_slave_fsms(
         if (!datagram) {
             // no free datagrams at the moment
             EC_MASTER_WARN(master, "No free datagram during"
-                    " slave FSM execution. This is a bug!\n");
+                    " SubDevice FSM execution. This is a bug!\n");
             continue;
         }
 
 #if DEBUG_INJECT
-        EC_MASTER_DBG(master, 1, "Executing slave %u FSM.\n",
+        EC_MASTER_DBG(master, 1, "Executing SubDevice %u FSM.\n",
                 fsm->slave->ring_position);
 #endif
         if (ec_fsm_slave_exec(fsm, datagram)) {
@@ -1493,7 +1493,7 @@ void ec_master_exec_slave_fsms(
                         &master->fsm_exec_list);
                 master->fsm_exec_count++;
 #if DEBUG_INJECT
-                EC_MASTER_DBG(master, 1, "New slave %u FSM"
+                EC_MASTER_DBG(master, 1, "New SubDevice %u FSM"
                         " consumed datagram %s, now %u FSMs in list.\n",
                         master->fsm_slave->ring_position, datagram->name,
                         master->fsm_exec_count);
@@ -1560,7 +1560,7 @@ static int ec_master_idle_thread(void *priv_data)
         ec_pal_check_link_states(master);
     }
 
-    EC_MASTER_DBG(master, 1, "Master IDLE thread exiting...\n");
+    EC_MASTER_DBG(master, 1, "MainDevice IDLE thread exiting...\n");
 
     return 0;
 }
@@ -1605,7 +1605,7 @@ static int ec_master_operation_thread(void *priv_data)
         ec_pal_check_link_states(master);
     }
 
-    EC_MASTER_DBG(master, 1, "Master OP thread exiting...\n");
+    EC_MASTER_DBG(master, 1, "MainDevice OP thread exiting...\n");
     return 0;
 }
 
@@ -2030,7 +2030,7 @@ int ec_master_debug_level(
 
     if (level != master->debug_level) {
         master->debug_level = level;
-        EC_MASTER_INFO(master, "Master debug level set to %u.\n",
+        EC_MASTER_INFO(master, "MainDevice debug level set to %u.\n",
                 master->debug_level);
     }
 
@@ -2056,13 +2056,13 @@ void ec_master_find_dc_ref_clock(
                 ref = slave;
             }
             else {
-                EC_MASTER_WARN(master, "Slave %u can not act as a"
+                EC_MASTER_WARN(master, "SubDevice %u can not act as a"
                         " DC reference clock!", slave->ring_position);
             }
         }
         else {
             EC_MASTER_WARN(master, "DC reference clock config (%u-%u)"
-                    " has no slave attached!\n", master->dc_ref_config->alias,
+                    " has no SubDevice attached!\n", master->dc_ref_config->alias,
                     master->dc_ref_config->position);
         }
     }
@@ -2082,7 +2082,7 @@ void ec_master_find_dc_ref_clock(
     master->dc_ref_clock = ref;
 
     if (ref) {
-        EC_MASTER_INFO(master, "Using slave %u as DC reference clock.\n",
+        EC_MASTER_INFO(master, "Using SubDevice %u as DC reference clock.\n",
                 ref->ring_position);
     }
     else {
@@ -2248,7 +2248,7 @@ ec_domain_t *ecrt_master_create_domain_err(
     ec_domain_t *domain, *last_domain;
     unsigned int index;
 
-    EC_MASTER_DBG(master, 1, "ecrt_master_create_domain(master = 0x%p)\n",
+    EC_MASTER_DBG(master, 1, "ecrt_master_create_domain(MainDevice = 0x%p)\n",
             master);
 
     if (!(domain =
@@ -2297,10 +2297,10 @@ int ecrt_master_activate(ec_master_t *master)
     int eoe_was_running;
 #endif
 
-    EC_MASTER_DBG(master, 1, "ecrt_master_activate(master = 0x%p)\n", master);
+    EC_MASTER_DBG(master, 1, "ecrt_master_activate(MainDevice = 0x%p)\n", master);
 
     if (master->active) {
-        EC_MASTER_WARN(master, "%s: Master already active!\n", __func__);
+        EC_MASTER_WARN(master, "%s: MainDevice already active!\n", __func__);
         return 0;
     }
 
@@ -2352,7 +2352,7 @@ int ecrt_master_activate(ec_master_t *master)
     ret = ec_master_thread_start(master, ec_master_operation_thread,
                 "EtherCAT-OP");
     if (ret < 0) {
-        EC_MASTER_ERR(master, "Failed to start master thread!\n");
+        EC_MASTER_ERR(master, "Failed to start MainDevice thread!\n");
         return ret;
     }
 
@@ -2456,11 +2456,11 @@ static void ec_master_take_down(ec_master_t *master)
     }
 
     if (above) {
-        EC_MASTER_WARN(master, "%u slave(s) still above PREOP after %llu ms"
+        EC_MASTER_WARN(master, "%u SubDevice(s) still above PREOP after %llu ms"
                 " of process data with zero outputs.\n", above,
                 elapsed_ns / 1000000ULL);
     } else {
-        EC_MASTER_INFO(master, "Slaves taken to PREOP in %llu ms,"
+        EC_MASTER_INFO(master, "SubDevices taken to PREOP in %llu ms,"
                 " outputs zero.\n", elapsed_ns / 1000000ULL);
     }
 }
@@ -2477,10 +2477,10 @@ int ecrt_master_deactivate(ec_master_t *master)
     int eoe_was_running;
 #endif
 
-    EC_MASTER_DBG(master, 1, "%s(master = 0x%p)\n", __func__, master);
+    EC_MASTER_DBG(master, 1, "%s(MainDevice = 0x%p)\n", __func__, master);
 
     if (!master->active) {
-        EC_MASTER_WARN(master, "%s: Master not active.\n", __func__);
+        EC_MASTER_WARN(master, "%s: MainDevice not active.\n", __func__);
         return -EINVAL;
     }
 
@@ -2533,7 +2533,7 @@ int ecrt_master_deactivate(ec_master_t *master)
 #endif
     if (ec_master_thread_start(master, ec_master_idle_thread,
                 "EtherCAT-IDLE")) {
-        EC_MASTER_WARN(master, "Failed to restart master thread!\n");
+        EC_MASTER_WARN(master, "Failed to restart MainDevice thread!\n");
     }
 
     /* Disallow scanning to get into the same state like after a master
@@ -2714,7 +2714,7 @@ ec_slave_config_t *ecrt_master_slave_config_err(ec_master_t *master,
     unsigned int found = 0;
 
 
-    EC_MASTER_DBG(master, 1, "ecrt_master_slave_config(master = 0x%p,"
+    EC_MASTER_DBG(master, 1, "ecrt_master_slave_config(MainDevice = 0x%p,"
             " alias = %u, position = %u, vendor_id = 0x%08x,"
             " product_code = 0x%08x)\n",
             master, alias, position, vendor_id, product_code);
@@ -2728,20 +2728,20 @@ ec_slave_config_t *ecrt_master_slave_config_err(ec_master_t *master,
 
     if (found) { // config with same alias/position already existing
         if (sc->vendor_id != vendor_id || sc->product_code != product_code) {
-            EC_MASTER_ERR(master, "Slave type mismatch. Slave was"
+            EC_MASTER_ERR(master, "SubDevice type mismatch. SubDevice was"
                     " configured as 0x%08X/0x%08X before. Now configuring"
                     " with 0x%08X/0x%08X.\n", sc->vendor_id, sc->product_code,
                     vendor_id, product_code);
             return ERR_PTR(-ENOENT);
         }
     } else {
-        EC_MASTER_DBG(master, 1, "Creating slave configuration for %u:%u,"
+        EC_MASTER_DBG(master, 1, "Creating SubDevice configuration for %u:%u,"
                 " 0x%08X/0x%08X.\n",
                 alias, position, vendor_id, product_code);
 
         if (!(sc = (ec_slave_config_t *) ec_alloc(sizeof(ec_slave_config_t)))) {
             EC_MASTER_ERR(master, "Failed to allocate memory"
-                    " for slave configuration.\n");
+                    " for SubDevice configuration.\n");
             return ERR_PTR(-ENOMEM);
         }
 
@@ -2811,7 +2811,7 @@ int ecrt_master_select_reference_clock(ec_master_t *master,
         // output an early warning
         if (slave &&
                 (!slave->base_dc_supported || !slave->has_dc_system_time)) {
-            EC_MASTER_WARN(master, "Slave %u can not act as"
+            EC_MASTER_WARN(master, "SubDevice %u can not act as"
                     " a reference clock!", slave->ring_position);
         }
     }
@@ -2836,7 +2836,7 @@ int ecrt_master_select_reference_clock(ec_master_t *master,
 
 int ecrt_master(ec_master_t *master, ec_master_info_t *master_info)
 {
-    EC_MASTER_DBG(master, 1, "ecrt_master(master = 0x%p,"
+    EC_MASTER_DBG(master, 1, "ecrt_master(MainDevice = 0x%p,"
             " master_info = 0x%p)\n", master, master_info);
 
     master_info->slave_count = master->slave_count;
@@ -2851,7 +2851,7 @@ int ecrt_master(ec_master_t *master, ec_master_info_t *master_info)
 int ecrt_master_scan_progress(ec_master_t *master,
         ec_master_scan_progress_t *progress)
 {
-    EC_MASTER_DBG(master, 1, "ecrt_master_scan_progress(master = 0x%p,"
+    EC_MASTER_DBG(master, 1, "ecrt_master_scan_progress(MainDevice = 0x%p,"
             " progress = 0x%p)\n", master, progress);
 
     progress->slave_count = master->slave_count;
@@ -3060,7 +3060,7 @@ int ecrt_master_get_pdo_entry(ec_master_t *master, uint16_t slave_position,
 void ecrt_master_callbacks(ec_master_t *master,
         void (*send_cb)(void *), void (*receive_cb)(void *), void *cb_data)
 {
-    EC_MASTER_DBG(master, 1, "ecrt_master_callbacks(master = 0x%p,"
+    EC_MASTER_DBG(master, 1, "ecrt_master_callbacks(MainDevice = 0x%p,"
             " send_cb = 0x%p, receive_cb = 0x%p, cb_data = 0x%p)\n",
             master, send_cb, receive_cb, cb_data);
 
@@ -3216,7 +3216,7 @@ int ecrt_master_sdo_download(ec_master_t *master, uint16_t slave_position,
     ec_slave_t *slave;
     int ret;
 
-    EC_MASTER_DBG(master, 1, "%s(master = 0x%p,"
+    EC_MASTER_DBG(master, 1, "%s(MainDevice = 0x%p,"
             " slave_position = %u, index = 0x%04X, subindex = 0x%02X,"
             " data = 0x%p, data_size = %zu, abort_code = 0x%p)\n",
             __func__, master, slave_position, index, subindex,
@@ -3241,7 +3241,7 @@ int ecrt_master_sdo_download(ec_master_t *master, uint16_t slave_position,
 
     if (!(slave = ec_master_find_slave(master, 0, slave_position))) {
         ec_sem_up(&master->master_sem);
-        EC_MASTER_ERR(master, "Slave %u does not exist!\n", slave_position);
+        EC_MASTER_ERR(master, "SubDevice %u does not exist!\n", slave_position);
         ec_sdo_request_clear(&request);
         return -EINVAL;
     }
@@ -3300,7 +3300,7 @@ int ecrt_master_sdo_download_complete(ec_master_t *master,
     ec_slave_t *slave;
     int ret;
 
-    EC_MASTER_DBG(master, 1, "%s(master = 0x%p,"
+    EC_MASTER_DBG(master, 1, "%s(MainDevice = 0x%p,"
             " slave_position = %u, index = 0x%04X,"
             " data = 0x%p, data_size = %zu, abort_code = 0x%p)\n",
             __func__, master, slave_position, index, data, data_size,
@@ -3326,7 +3326,7 @@ int ecrt_master_sdo_download_complete(ec_master_t *master,
 
     if (!(slave = ec_master_find_slave(master, 0, slave_position))) {
         ec_sem_up(&master->master_sem);
-        EC_MASTER_ERR(master, "Slave %u does not exist!\n", slave_position);
+        EC_MASTER_ERR(master, "SubDevice %u does not exist!\n", slave_position);
         ec_sdo_request_clear(&request);
         return -EINVAL;
     }
@@ -3386,7 +3386,7 @@ int ecrt_master_sdo_upload(ec_master_t *master, uint16_t slave_position,
     ec_slave_t *slave;
     int ret = 0;
 
-    EC_MASTER_DBG(master, 1, "%s(master = 0x%p,"
+    EC_MASTER_DBG(master, 1, "%s(MainDevice = 0x%p,"
             " slave_position = %u, index = 0x%04X, subindex = 0x%02X,"
             " target = 0x%p, target_size = %zu, result_size = 0x%p,"
             " abort_code = 0x%p)\n",
@@ -3405,7 +3405,7 @@ int ecrt_master_sdo_upload(ec_master_t *master, uint16_t slave_position,
     if (!(slave = ec_master_find_slave(master, 0, slave_position))) {
         ec_sem_up(&master->master_sem);
         ec_sdo_request_clear(&request);
-        EC_MASTER_ERR(master, "Slave %u does not exist!\n", slave_position);
+        EC_MASTER_ERR(master, "SubDevice %u does not exist!\n", slave_position);
         return -EINVAL;
     }
 
@@ -3500,7 +3500,7 @@ int ecrt_master_write_idn(ec_master_t *master, uint16_t slave_position,
 
     if (!(slave = ec_master_find_slave(master, 0, slave_position))) {
         ec_sem_up(&master->master_sem);
-        EC_MASTER_ERR(master, "Slave %u does not exist!\n",
+        EC_MASTER_ERR(master, "SubDevice %u does not exist!\n",
                 slave_position);
         ec_soe_request_clear(&request);
         return -EINVAL;
@@ -3568,7 +3568,7 @@ int ecrt_master_read_idn(ec_master_t *master, uint16_t slave_position,
     if (!(slave = ec_master_find_slave(master, 0, slave_position))) {
         ec_sem_up(&master->master_sem);
         ec_soe_request_clear(&request);
-        EC_MASTER_ERR(master, "Slave %u does not exist!\n", slave_position);
+        EC_MASTER_ERR(master, "SubDevice %u does not exist!\n", slave_position);
         return -EINVAL;
     }
 

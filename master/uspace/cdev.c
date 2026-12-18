@@ -1436,7 +1436,7 @@ int ec_ipc_server_start(const char *socket_path)
      * keep away, and run without the tool. Only a stale file, which nobody
      * answers on, is removed. */
     if (ipc_socket_alive(&addr)) {
-        ec_log(EC_LOG_ERR, "IPC: another master serves the tool on %s;"
+        ec_log(EC_LOG_ERR, "IPC: another MainDevice serves the tool on %s;"
                 " this one runs without it\n", cdev->sock_path);
         close(sock_fd);
         return -EADDRINUSE;

@@ -127,14 +127,19 @@ int main(void)
     TEST_CHECK_EQ(0x02, slave.al_state);
 
     /* Master status. */
-    TEST_CHECK_EQ(0, run_tool("master", out, sizeof(out)));
+    TEST_CHECK_EQ(0, run_tool("maindevice", out, sizeof(out)));
     TEST_CHECK(strstr(out, "Phase:") != NULL);
-    TEST_CHECK(strstr(out, "Slaves: 1") != NULL);
+    TEST_CHECK(strstr(out, "SubDevices: 1") != NULL);
+    /* The old names still work: the same output. */
+    TEST_CHECK_EQ(0, run_tool("master", out, sizeof(out)));
+    TEST_CHECK(strstr(out, "SubDevices: 1") != NULL);
+    TEST_CHECK_EQ(0, run_tool("--maindevice 0 maindevice", out, sizeof(out)));
+    TEST_CHECK(strstr(out, "Phase:") != NULL);
 
     /* Slave listing: poll — the displayed state can lag the API state
      * for a moment around scan/state transitions. */
     for (waited = 0; waited < 5000; waited += 100) {
-        TEST_CHECK_EQ(0, run_tool("slaves", out, sizeof(out)));
+        TEST_CHECK_EQ(0, run_tool("subdevices", out, sizeof(out)));
         if (strstr(out, "PREOP")) {
             break;
         }
@@ -144,6 +149,8 @@ int main(void)
     if (!strstr(out, "PREOP")) {
         fprintf(stderr, "SLAVES-OUT: [%s]\n", out);
     }
+    TEST_CHECK_EQ(0, run_tool("slaves", out, sizeof(out)));
+    TEST_CHECK(strstr(out, "PREOP") != NULL);
 
     /* SDO upload of the preset object through the simulated mailbox. */
     TEST_CHECK_EQ(0, run_tool("upload -p0 --type uint32 0x2000 0x00",
