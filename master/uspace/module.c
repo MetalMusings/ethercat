@@ -31,6 +31,7 @@
 #include "../device.h"
 #include "../master.h"
 #include "../../transport/irq_pin.h"
+#include "../../transport/busypoll.h"
 
 #include <errno.h>
 #include <stdatomic.h>
@@ -110,6 +111,15 @@ int ecrt_lib_set_irq_thread_priority(int priority)
         return -EINVAL;
     }
     ec_irq_set_thread_priority(priority);
+    return 0;
+}
+
+/****************************************************************************/
+
+__attribute__((visibility("default")))
+int ecrt_lib_set_busy_poll(int on)
+{
+    ec_busy_poll_set(on);
     return 0;
 }
 

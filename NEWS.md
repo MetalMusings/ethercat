@@ -25,7 +25,9 @@ unmodified upstream branch is kept as `stable-1.6` in this repository.
   path; priority-inheriting mutexes; library threads never inherit the
   caller's realtime policy; lock-free fallback logging; NIC IRQ affinity
   pinning; the card's receive interrupt coalescing (ethtool's rx-usecs)
-  off while the raw and XDP transports use it, put back at close; `ECRT_RT_ATTR` annotations verifiable with clang's
+  off while the raw and XDP transports use it, put back at close; busy
+  polling in the XDP receive (`ecrt_lib_set_busy_poll()`), the card's
+  interrupts deferred meanwhile; `ECRT_RT_ATTR` annotations verifiable with clang's
   function-effects analysis (`script/rt-effects-check.sh`).
 - **Parallel Slave Configuration (PSC)**: slaves are configured
   concurrently, see `docs/design/parallel-slave-config.md`.

@@ -50,6 +50,7 @@
 #include "ectp.h"
 #include "irq_pin.h"
 #include "coalesce.h"
+#include "busypoll.h"
 #include "rtt.h"
 #include "../master/ec_ioctl_data.h"
 #include <sys/mman.h>
@@ -121,6 +122,8 @@ typedef struct {
     ec_irq_set_t irqs;                 /**< Cached NIC IRQs (count 0 = not discovered) */
     ec_coalesce_t coalesce;            /**< The card's coalescing before open */
     uint64_t rx_foreign;               /**< Non-EtherCAT frames dropped on RX */
+    int busy_poll;                     /**< Receive polls the card's NAPI itself (busypoll.h) */
+    ec_napi_defer_t napi_defer;        /**< The card's interrupt deferral before open */
 } ec_transport_xdp_t;
 
 /****************************************************************************/
@@ -734,6 +737,41 @@ static int xdp_open(ec_transport_t *transport, const char *interface,
         }
     }
 
+    /* Busy polling (ecrt_lib_set_busy_poll(), busypoll.h): the receive
+     * runs the card's NAPI poll itself instead of waiting for the
+     * interrupt thread, and the card's interrupts are deferred meanwhile.
+     * After the last step that can fail: xdp_close() puts it back.
+     * Best-effort, non-fatal: without it the frames come by interrupt. */
+    if (ec_busy_poll_get()) {
+        int fd = xsk_socket__fd(xdp->xsk), one = 1, us = EC_BUSY_POLL_US,
+            budget = EC_BUSY_POLL_BUDGET, d;
+        if (setsockopt(fd, SOL_SOCKET, SO_PREFER_BUSY_POLL, &one, sizeof(one)) < 0
+                || setsockopt(fd, SOL_SOCKET, SO_BUSY_POLL, &us, sizeof(us)) < 0
+                || setsockopt(fd, SOL_SOCKET, SO_BUSY_POLL_BUDGET, &budget,
+                    sizeof(budget)) < 0) {
+            EC_WARN("XDP: busy polling not available on %s (%s): frames"
+                    " come by interrupt\n", interface, strerror(errno));
+        } else {
+            xdp->busy_poll = 1;
+            d = ec_napi_defer_on(&xdp->napi_defer, interface);
+            if (d > 0) {
+                EC_INFO("XDP: busy polling on %s, its interrupts deferred"
+                        " (napi_defer_hard_irqs %lu -> %d, gro_flush_timeout"
+                        " %lu -> %d ns; put back at close)\n", interface,
+                        xdp->napi_defer.defer_irqs, EC_BUSY_POLL_DEFER_IRQS,
+                        xdp->napi_defer.flush_ns, EC_BUSY_POLL_FLUSH_NS);
+            } else if (d == 0) {
+                EC_INFO("XDP: busy polling on %s; its interrupts were"
+                        " deferred already (a master that did not close?):"
+                        " 0, 0 put back at close\n", interface);
+            } else {
+                EC_WARN("XDP: busy polling on %s, but its interrupts could"
+                        " not be deferred (%s): the interrupt thread takes"
+                        " most frames first\n", interface, strerror(-d));
+            }
+        }
+    }
+
     xdp_rtt_open(transport, xdp, interface);
 
     return 0;
@@ -811,6 +849,12 @@ static void xdp_close(ec_transport_t *transport)
         if (ret < 0) {
             EC_WARN("XDP: could not put back the receive coalescing of"
                     " %s: %s\n", transport->interface, strerror(-ret));
+        }
+        ret = ec_napi_defer_restore(&xdp->napi_defer, transport->interface);
+        if (ret < 0) {
+            EC_WARN("XDP: could not put back the interrupt deferral of %s"
+                    " (napi_defer_hard_irqs, gro_flush_timeout): %s\n",
+                    transport->interface, strerror(-ret));
         }
     }
     if (xdp) {
@@ -1046,7 +1090,7 @@ static int xdp_receive(ec_transport_t *transport, uint8_t *buffer, size_t max_si
     uint32_t len;
     const uint8_t *frame;
     unsigned int rcvd;
-    int result = 0;
+    int result = 0, polled = 0;
 
     if (!xdp || !xdp->xsk) {
         return -ENODEV;
@@ -1055,6 +1099,12 @@ static int xdp_receive(ec_transport_t *transport, uint8_t *buffer, size_t max_si
     for (;;) {
         /* Check for received packets */
         rcvd = xsk_ring_cons__peek(&xdp->rx, 1, &idx_rx);
+        if (!rcvd && xdp->busy_poll && !polled) {
+            /* one pass of the card's NAPI poll in this thread */
+            polled = 1;
+            (void)recvfrom(xsk_socket__fd(xdp->xsk), NULL, 0, MSG_DONTWAIT, NULL, NULL);
+            continue;
+        }
         if (!rcvd) {
             break;  /* No data available */
         }

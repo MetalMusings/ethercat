@@ -39,7 +39,9 @@ and for merging upstream fixes.
   nothing and issues no ioctls; priority-inheriting mutexes; library
   threads never inherit the caller's RT policy; lock-free fallback
   logging; NIC IRQ affinity pinning; the card's receive interrupt
-  coalescing off while the master uses it (`transport/coalesce.c`). `ECRT_RT_ATTR` annotations let clang's
+  coalescing off while the master uses it (`transport/coalesce.c`); busy
+  polling in the XDP receive, with the card's interrupts deferred meanwhile
+  (`ecrt_lib_set_busy_poll()`, `transport/busypoll.c`). `ECRT_RT_ATTR` annotations let clang's
   function-effects analysis verify the contract at compile time — in this
   tree's CI and in embedding applications.
 - **Parallel Slave Configuration (PSC)**: slaves are configured

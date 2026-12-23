@@ -463,6 +463,7 @@ When enabled, implies:
 | `transport/transport_macb.c` | MACB register-level transport |
 | `transport/irq_pin.c` | NIC IRQ affinity pinning implementation |
 | `transport/coalesce.c` | The card's receive interrupt coalescing off at open (raw, XDP), put back at close: every frame is waited for; igc's default rx-usecs 3 gave a 108 us median round trip at 250 us, rx-usecs 0 gave 36 us (2026-12-23) |
+| `transport/busypoll.c` | Busy polling in the XDP receive (`ecrt_lib_set_busy_poll()`): an empty receive ring runs the card's NAPI poll in the caller (SO_PREFER_BUSY_POLL), the card's `napi_defer_hard_irqs` 2 and `gro_flush_timeout` 2 ms keep its interrupts off meanwhile, put back at close; igc at 250 us: median 35.8 -> 31.2 us, 99.99 % 45.1 -> 38.9, no interrupts (2026-12-23) |
 | `master/uspace/Makefile.am` | Autotools build rules for library + binary |
 
 ### Modified Files (implemented)

@@ -5,6 +5,7 @@ ecrt_lib_init;
 ecrt_lib_cleanup;
 ecrt_lib_set_thread_scheduling;
 ecrt_lib_set_irq_thread_priority;
+ecrt_lib_set_busy_poll;
 ecrt_startup_master;
 ecrt_release_master;
 
