@@ -40,6 +40,7 @@ check_PROGRAMS = \
 	test_emerg_ring \
 	test_ipc_socket \
 	test_irq_pin \
+	test_coalesce \
 	test_pdo_print \
 	test_rt_pagefault \
 	test_shared \
@@ -93,6 +94,7 @@ test_ipc_socket_SOURCES = test_ipc_socket.c test.h
 test_dict_gate_SOURCES = test_dict_gate.c test.h
 test_emerg_ring_SOURCES = test_emerg_ring.c test.h
 test_irq_pin_SOURCES = test_irq_pin.c test.h
+test_coalesce_SOURCES = test_coalesce.c test.h
 test_pdo_print_SOURCES = test_pdo_print.c test.h
 # transport_sim.{c,h} now lives in $(top_srcdir)/transport and is compiled
 # into libethercat (a selectable transport, EC_TRANSPORT_SIM); the tests

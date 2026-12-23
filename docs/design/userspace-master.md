@@ -462,6 +462,7 @@ When enabled, implies:
 | `transport/transport_xdp.c` | XDP/AF_XDP transport implementation (moved) |
 | `transport/transport_macb.c` | MACB register-level transport |
 | `transport/irq_pin.c` | NIC IRQ affinity pinning implementation |
+| `transport/coalesce.c` | The card's receive interrupt coalescing off at open (raw, XDP), put back at close: every frame is waited for; igc's default rx-usecs 3 gave a 108 us median round trip at 250 us, rx-usecs 0 gave 36 us (2026-12-23) |
 | `master/uspace/Makefile.am` | Autotools build rules for library + binary |
 
 ### Modified Files (implemented)

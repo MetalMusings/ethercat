@@ -49,6 +49,7 @@
 #include "pal_alloc.h"
 #include "ectp.h"
 #include "irq_pin.h"
+#include "coalesce.h"
 #include "rtt.h"
 #include "../master/ec_ioctl_data.h"
 #include <sys/mman.h>
@@ -118,6 +119,7 @@ typedef struct {
     uint64_t fq_refill_pending[FQ_REFILL_MAX]; /**< Frames awaiting FQ refill */
     uint32_t fq_refill_count;          /**< Number of pending refill frames */
     ec_irq_set_t irqs;                 /**< Cached NIC IRQs (count 0 = not discovered) */
+    ec_coalesce_t coalesce;            /**< The card's coalescing before open */
     uint64_t rx_foreign;               /**< Non-EtherCAT frames dropped on RX */
 } ec_transport_xdp_t;
 
@@ -715,6 +717,23 @@ static int xdp_open(ec_transport_t *transport, const char *interface,
     /* Discover NIC IRQs for affinity pinning (best-effort, non-fatal) */
     ec_irq_discover(interface, &xdp->irqs);
 
+    /* Every frame is waited for: no receive coalescing (coalesce.h);
+     * best-effort, non-fatal. */
+    {
+        int c = ec_coalesce_rx_off(&xdp->coalesce, interface);
+        if (c > 0) {
+            EC_INFO("XDP: receive coalescing of %s off (rx-usecs %u%s;"
+                    " put back at close)\n", interface,
+                    xdp->coalesce.orig.rx_coalesce_usecs,
+                    xdp->coalesce.orig.use_adaptive_rx_coalesce
+                    ? ", adaptive" : "");
+        } else if (c < 0 && c != -EOPNOTSUPP) {
+            EC_WARN("XDP: could not switch off the receive coalescing of"
+                    " %s (%s): frames may come back later (ethtool -C %s"
+                    " rx-usecs 0)\n", interface, strerror(-c), interface);
+        }
+    }
+
     xdp_rtt_open(transport, xdp, interface);
 
     return 0;
@@ -787,6 +806,11 @@ static void xdp_close(ec_transport_t *transport)
             EC_WARN("XDP: could not put the IRQ threads of %s back at"
                     " their priority: %s\n", transport->interface,
                     strerror(-ret));
+        }
+        ret = ec_coalesce_restore(&xdp->coalesce, transport->interface);
+        if (ret < 0) {
+            EC_WARN("XDP: could not put back the receive coalescing of"
+                    " %s: %s\n", transport->interface, strerror(-ret));
         }
     }
     if (xdp) {

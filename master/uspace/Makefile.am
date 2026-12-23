@@ -77,7 +77,8 @@ libethercat_la_SOURCES = \
 	$(top_srcdir)/transport/transport_raw.c \
 	$(top_srcdir)/transport/transport_ccat.c \
 	$(top_srcdir)/transport/transport_sim.c \
-	$(top_srcdir)/transport/irq_pin.c
+	$(top_srcdir)/transport/irq_pin.c \
+	$(top_srcdir)/transport/coalesce.c
 
 if HAVE_XDP
 libethercat_la_SOURCES += $(top_srcdir)/transport/transport_xdp.c

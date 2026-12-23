@@ -24,7 +24,8 @@ unmodified upstream branch is kept as `stable-1.6` in this repository.
 - **Realtime hardening**: lock-free, allocation-free and ioctl-free cyclic
   path; priority-inheriting mutexes; library threads never inherit the
   caller's realtime policy; lock-free fallback logging; NIC IRQ affinity
-  pinning; `ECRT_RT_ATTR` annotations verifiable with clang's
+  pinning; the card's receive interrupt coalescing (ethtool's rx-usecs)
+  off while the raw and XDP transports use it, put back at close; `ECRT_RT_ATTR` annotations verifiable with clang's
   function-effects analysis (`script/rt-effects-check.sh`).
 - **Parallel Slave Configuration (PSC)**: slaves are configured
   concurrently, see `docs/design/parallel-slave-config.md`.

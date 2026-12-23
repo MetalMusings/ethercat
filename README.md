@@ -38,7 +38,8 @@ and for merging upstream fixes.
 - **Realtime hardening**: the cyclic path takes no locks, allocates
   nothing and issues no ioctls; priority-inheriting mutexes; library
   threads never inherit the caller's RT policy; lock-free fallback
-  logging; NIC IRQ affinity pinning. `ECRT_RT_ATTR` annotations let clang's
+  logging; NIC IRQ affinity pinning; the card's receive interrupt
+  coalescing off while the master uses it (`transport/coalesce.c`). `ECRT_RT_ATTR` annotations let clang's
   function-effects analysis verify the contract at compile time — in this
   tree's CI and in embedding applications.
 - **Parallel Slave Configuration (PSC)**: slaves are configured
