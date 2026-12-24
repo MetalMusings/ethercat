@@ -124,6 +124,9 @@ typedef struct {
     uint64_t rx_foreign;               /**< Non-EtherCAT frames dropped on RX */
     int busy_poll;                     /**< Receive polls the card's NAPI itself (busypoll.h) */
     ec_napi_defer_t napi_defer;        /**< The card's interrupt deferral before open */
+    uint64_t bp_sent;                  /**< Busy polling: frames sent ... */
+    uint64_t bp_back;                  /**< ... and EtherCAT frames received */
+    uint64_t bp_sent_ns;               /**< CLOCK_MONOTONIC of the last send */
 } ec_transport_xdp_t;
 
 /****************************************************************************/
@@ -982,6 +985,16 @@ static int xdp_send(ec_transport_t *transport, size_t size)
     xsk_ring_prod__tx_desc(&xdp->tx, idx)->len = size;
     xsk_ring_prod__submit(&xdp->tx, 1);
 
+    /* Busy polling: a receive polls the card only while a frame is out */
+    if (xdp->busy_poll) {
+        struct timespec now;
+
+        clock_gettime(CLOCK_MONOTONIC, &now);
+        xdp->bp_sent++;
+        xdp->bp_sent_ns = (uint64_t) now.tv_sec * 1000000000ULL
+            + (uint64_t) now.tv_nsec;
+    }
+
     /* Measuring the round trip: the send time, in the program's clock
      * (clock_gettime() is a vDSO call). */
     if (ec_rtt_on(transport->rtt)) {
@@ -1099,11 +1112,29 @@ static int xdp_receive(ec_transport_t *transport, uint8_t *buffer, size_t max_si
     for (;;) {
         /* Check for received packets */
         rcvd = xsk_ring_cons__peek(&xdp->rx, 1, &idx_rx);
-        if (!rcvd && xdp->busy_poll && !polled) {
-            /* one pass of the card's NAPI poll in this thread */
+        if (!rcvd && xdp->busy_poll && !polled
+                && xdp->bp_back < xdp->bp_sent) {
+            /* A frame is out: one pass of the card's NAPI poll in this
+             * thread. With every frame back the pass is skipped: it costs
+             * several us and finds nothing (an application that calls
+             * receive again after its frames came, as ecat does). */
             polled = 1;
             (void)recvfrom(xsk_socket__fd(xdp->xsk), NULL, 0, MSG_DONTWAIT, NULL, NULL);
-            continue;
+            rcvd = xsk_ring_cons__peek(&xdp->rx, 1, &idx_rx);
+            if (!rcvd) {
+                struct timespec now;
+                uint64_t t;
+
+                clock_gettime(CLOCK_MONOTONIC, &now);
+                t = (uint64_t) now.tv_sec * 1000000000ULL
+                    + (uint64_t) now.tv_nsec;
+                if (t - xdp->bp_sent_ns > 1000000) {
+                    /* frames lost or not answered: count them as back,
+                     * so that the polls stop until the next send */
+                    xdp->bp_back = xdp->bp_sent;
+                }
+                break;
+            }
         }
         if (!rcvd) {
             break;  /* No data available */
@@ -1147,6 +1178,9 @@ static int xdp_receive(ec_transport_t *transport, uint8_t *buffer, size_t max_si
 
         /* Copy data from UMEM */
         memcpy(buffer, frame, len);
+        if (xdp->bp_back < xdp->bp_sent) {
+            xdp->bp_back++;
+        }
 
         /* Measuring: when the program saw this answer. A stamp of an
          * earlier frame with the same index is older than this frame's

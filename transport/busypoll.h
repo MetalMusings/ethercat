@@ -29,6 +29,16 @@
  * Busy polling with the interrupts left on gained only 2.7 us: interrupt
  * thread and cyclic thread then race for the frame.
  *
+ * A receive polls only while a frame it sent is not back (frames not
+ * answered within 1 ms of the last send count as back): a pass finds
+ * nothing otherwise and costs several us. Measured in ecat (turn-around one cycle: one frame waited for in the
+ * read, another sent at the end of the cycle and taken in the next read):
+ * a poll at every receive made its read 4 us slower than by interrupt;
+ * polling only while a frame is out gave the interrupt's figures, no gain,
+ * since the answer to the frame sent at the end of the cycle then waits in
+ * the card for the next read's poll instead of being taken by the
+ * interrupt thread meanwhile (2026-12-23).
+ *
  * The two sysfs values are the card's, for every program using it; the
  * master sets them when it opens the card and puts back what it found when
  * it closes. A master that ended without closing leaves them set: frames
