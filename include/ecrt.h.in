@@ -1974,7 +1974,11 @@ EC_PUBLIC_API int ecrt_slave_config_reg_pdo_entry_pos(
  *
  * \apiusage{master_idle,blocking}
  *
- * \attention The \a sync1_shift time is ignored.
+ * The SYNC1 cycle register (0x09A4) gets \a sync1_cycle + \a sync1_shift
+ * (ETG.2000: CycleTimeSync1 - CycleTimeSync0 + ShiftTimeSync1). Pass the
+ * shift in \a sync1_shift, not in \a sync1_cycle: the DC start time is
+ * aligned to steps of \a sync0_cycle + \a sync1_cycle.
+ *
  * \return 0 on success, otherwise negative error code.
  */
 EC_PUBLIC_API int ecrt_slave_config_dc(

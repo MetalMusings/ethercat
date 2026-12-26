@@ -6,7 +6,7 @@
  *  that the master selects a reference clock, measures transmission
  *  delays from the synthetic port receive times, programs the DC
  *  registers configured via ecrt_slave_config_dc() (AssignActivate
- *  0x0980, cycle time 0x09A0), and that the cyclic DC path works: the
+ *  0x0980, cycle times 0x09A0/0x09A4 with the SYNC1 shift), and that the cyclic DC path works: the
  *  application time written via ecrt_master_sync_reference_clock_to()
  *  reaches the reference clock's system time register (0x0910) and is
  *  propagated to the other slave by the FRMW sync datagram;
@@ -115,8 +115,8 @@ int main(void)
     TEST_CHECK(off_out >= 0);
     TEST_CHECK(off_in >= 0);
 
-    /* SYNC0 generation, 1 ms cycle. */
-    TEST_CHECK_EQ(0, ecrt_slave_config_dc(sc, 0x0300, 1000000, 0, 0, 0));
+    /* SYNC0 and SYNC1, 1 ms cycle, SYNC1 at every SYNC0, 1 us after it. */
+    TEST_CHECK_EQ(0, ecrt_slave_config_dc(sc, 0x0700, 1000000, 0, 0, 1000));
 
     TEST_CHECK_EQ(0, ecrt_master_activate(master));
     pd = ecrt_domain_data(domain);
@@ -167,8 +167,10 @@ int main(void)
     TEST_CHECK(ref_regs != NULL && other_regs != NULL);
 
     /* DC configuration written during slave configuration. */
-    TEST_CHECK_EQ(0x0300, EC_READ_U16(ref_regs + 0x0980));
+    TEST_CHECK_EQ(0x0700, EC_READ_U16(ref_regs + 0x0980));
     TEST_CHECK_EQ(1000000, EC_READ_U32(ref_regs + 0x09A0));
+    /* SYNC1 register: the cycle plus the shift (ETG.2000) */
+    TEST_CHECK_EQ(1000, EC_READ_U32(ref_regs + 0x09A4));
 
     /* The reference clock (first DC slave) received the application
      * time; the FRMW sync datagram propagated it to the other slave in
